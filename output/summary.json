@@ -1,0 +1,30 @@
+{
+  "data": {
+    "source": "synthetic",
+    "n_stocks": 150,
+    "start": "2017-01-02",
+    "end": "2024-09-23",
+    "n_days": 2016,
+    "avg_universe": 144.99031890660592
+  },
+  "split": {
+    "is_end": "2022-05-30",
+    "oos_start": "2022-05-31"
+  },
+  "grid": {
+    "n_ideas": 102,
+    "sig_raw_5pct": 67,
+    "sig_holm": 54,
+    "sig_BH": 66,
+    "pass_t3": 59,
+    "sign_consistency_IS_OOS": 0.7941176470588235,
+    "corr_IC_IS_OOS": 0.8449505933991085
+  },
+  "selected": [
+    "mom_12_1",
+    "low_vol_60d",
+    "mom_6_1"
+  ],
+  "deflated_sharpe_prob": 0.710604118364311,
+  "runtime_sec": 15.8
+}

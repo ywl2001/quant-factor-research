@@ -1,0 +1,91 @@
+# Cross-Sectional Equity Factor Research｜橫斷面股票因子研究
+
+> 一個從資料、因子、統計檢定、回測、風險到組合配置的**完整、可重現**量化研究框架。
+> 純 Python（pandas / numpy / scipy），不依賴任何量化平台。
+
+![equity](output/fig_equity.png)
+
+## 這個專案證明什麼
+
+| 能力 | 在專案中的位置 |
+|---|---|
+| **研究能力**：從經濟假說出發，系統化測試 100+ 構想 | `src/qfr/factors.py`、`src/qfr/ideas.py` |
+| **統計能力**：Rank IC、Newey-West t、多重檢定（Bonferroni/Holm/BH）、Deflated Sharpe | `src/qfr/evaluation.py`、`src/qfr/validation.py` |
+| **回測經驗**：訊號延遲、交易成本、權重漂移、樣本內/外切分、成本與換倉敏感度 | `src/qfr/backtest.py` |
+| **風險分析**：回撤、VaR/CVaR、beta、風格曝險、因子相關性 | `src/qfr/risk.py` |
+| **組合建構**：IC/ICIR 加權合成、反波動、Ledoit-Wolf 最小變異數 | `src/qfr/portfolio.py` |
+| **工程能力**：模組化、單元測試（含「前視偏差」測試）、一鍵重現 | `tests/`、`run_research.py` |
+
+## 快速開始
+
+```bash
+pip install -r requirements.txt
+python run_research.py                     # 模擬市場：約 25 秒，驗證流程
+python run_research.py --source yfinance   # 台灣50 真實資料（需網路）
+python -m pytest -q                        # 7 個單元測試
+```
+
+輸出在 `output/`：`REPORT.md`（完整研究報告）、11 張圖、所有中間結果 CSV。
+
+## 研究流程
+
+```
+經濟假說 → 因子計算 → 前處理（MAD去極值 / 產業中性 / z-score）
+   → 單因子評估（Rank IC、ICIR、NW t、分位數單調性、IC衰減、換手）
+   → 102 個構想網格 + 多重檢定 → 樣本內篩選（t>2、單調性、去重複）
+   → 滾動 ICIR 加權合成 → 回測（延遲1日、20bps）→ 風險 → 樣本外驗證 → 配置
+```
+
+## 為什麼先用模擬資料？——驗證「研究流程本身」是對的
+
+模擬市場中我**已知**植入了哪些效應（中期動能、短期反轉、低波動），也知道哪些沒有（例如成交量衝擊）。
+好的研究流程應該：找回植入的訊號、拒絕不存在的訊號、對反向對照組給出相反結論。
+
+| 檢查 | 結果 |
+|---|---|
+| 植入的動能（16 個變體） | 14 個在 Holm 修正後顯著 ✅ |
+| 植入的短期反轉（1–10 日） | 顯著；長期（126 日）反而方向相反 ✅ |
+| **未植入**的量價家族（29 個變體） | 僅 1 個顯著（且是反轉的代理）✅ 接近隨機誤判率 |
+| 反向對照組 `anti_mom` | 顯著為**負** ✅ |
+| 隨機訊號（單元測試） | t 值不顯著 ✅ |
+| 「偷看未來」訊號（單元測試） | 延遲 1 日後優勢消失 ✅ |
+
+確認流程可靠後，再換上真實資料，得到的結論才值得相信。
+
+## 主要結果（模擬資料，樣本外 2022-05 ～ 2024-09）
+
+| 策略 | 年化報酬 | Sharpe | 最大回撤 |
+|---|---|---|---|
+| ICIR 加權多空組合 | 13.6% | 2.62 | -2.7% |
+| 等權多空組合 | 11.7% | 2.37 | -3.0% |
+
+> ⚠️ 模擬市場的訊號是刻意植入的，數字只用來證明流程能正確運作，**不代表真實市場可獲得的報酬**。真實資料結果請見 `--source yfinance` 執行後的報告。
+
+## 專案結構
+
+```
+quant-factor-research/
+├── run_research.py          # 一鍵執行全部研究
+├── src/qfr/
+│   ├── data.py              # 資料下載、清理、可投資股票池
+│   ├── factors.py           # 10 個經典因子（附經濟假說與文獻）
+│   ├── ideas.py             # 102 個構想網格
+│   ├── preprocess.py        # 去極值、中性化、標準化
+│   ├── evaluation.py        # IC、NW t、分位數、衰減、換手
+│   ├── backtest.py          # 向量化回測引擎
+│   ├── risk.py              # 績效與風險指標
+│   ├── portfolio.py         # 訊號合成與資產配置
+│   ├── validation.py        # 多重檢定、Deflated Sharpe
+│   └── report.py            # 圖表與報告
+├── tests/test_core.py       # 前視偏差、隨機訊號、成本、中性化等測試
+└── output/                  # 報告、圖表、CSV
+```
+
+## 研究限制
+
+倖存者偏差（現行成分股）、台股放空限制、成本模型簡化、尚未納入基本面因子、網格內構想高度相關。詳見 `output/REPORT.md` 第 8 節。
+
+## 參考文獻
+
+Jegadeesh & Titman (1993)；Amihud (2002)；Ang, Hodrick, Xing & Zhang (2006)；Bali, Cakici & Whitelaw (2011)；
+Frazzini & Pedersen (2014)；George & Hwang (2004)；Harvey, Liu & Zhu (2016)；Bailey & López de Prado (2014)；Ledoit & Wolf (2004)。

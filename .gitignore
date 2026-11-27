@@ -1,0 +1,6 @@
+data/
+.venv/
+output_tw50/
+__pycache__/
+*.pyc
+.pytest_cache/
