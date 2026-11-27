@@ -215,6 +215,16 @@ def write_markdown(out, log, grid, ev_is, ev_oos, perf, perf_mkt, cost, rb, expo
     fam = grid.groupby("family").agg(n=("IC_IS", "size"), mean_IC_IS=("IC_IS", "mean"),
                                      mean_IC_OOS=("IC_OOS", "mean"), sig_holm=("sig_holm", "sum"))
 
+    names = ", ".join(f"`{s}`" + ("（反向）" if s in log.get("flipped", []) else "")
+                      for s in log["selected"])
+    if log.get("selection_mode") == "exploratory":
+        sel_line = (f"**沒有任何核心因子通過樣本內篩選規則**（|t|>2、單調性≥0.8）。以下改為**探索模式**："
+                    f"取樣本內 |ICIR| 最高且彼此不高度相關的 {len(log['selected'])} 個因子：{names}。"
+                    f"這些因子未通過顯著性檢定，回測結果只用來觀察，不能當作有效策略的證據。")
+    else:
+        sel_line = (f"依樣本內規則（|t|>2、方向調整後單調性≥0.8、去除相關>0.7 的重複訊號）選出 "
+                    f"**{len(log['selected'])}** 個因子：{names}。IC 顯著為負的因子反向使用。")
+
     if alloc_perf.empty:
         alloc_table = "**未執行組合配置：沒有因子通過樣本內篩選。**"
     else:
@@ -241,7 +251,7 @@ def write_markdown(out, log, grid, ev_is, ev_oos, perf, perf_mkt, cost, rb, expo
 
 - 系統化測試 **{g['n_ideas']} 個因子構想**（{grid['family'].nunique()} 個家族 × 參數網格）。原始 p<5% 有 **{g['sig_raw_5pct']}** 個，經 Holm 多重檢定修正後剩 **{g['sig_holm']}** 個，達 Harvey-Liu-Zhu 建議 t>3 門檻者 **{g['pass_t3']}** 個。
 - 樣本內與樣本外 IC 的方向一致率 **{g['sign_consistency_IS_OOS']:.0%}**，兩者相關係數 **{g['corr_IC_IS_OOS']:.2f}**。
-- 依樣本內規則（t>2、單調性≥0.8、去除相關>0.7 的重複訊號）選出 **{len(log['selected'])}** 個因子：{', '.join(f'`{s}`' for s in log['selected'])}。
+- {sel_line}
 - ICIR 加權多空組合 **樣本外** 年化報酬 {perf.loc[('combo_ICIR','OOS'),'ann_return']:.1%}、Sharpe {perf.loc[('combo_ICIR','OOS'),'sharpe']:.2f}、最大回撤 {perf.loc[('combo_ICIR','OOS'),'max_drawdown']:.1%}（已扣成本）；對市場 beta {perf.loc[('combo_ICIR','OOS'),'beta_to_mkt']:.2f}。
 - 考慮了 {g['n_ideas']} 次試驗後的 Deflated Sharpe 機率：**{log['deflated_sharpe_prob']:.2f}**。
 

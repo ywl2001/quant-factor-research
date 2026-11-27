@@ -25,6 +25,16 @@ python run_research.py --source yfinance   # 台灣50 真實資料（需網路�
 python -m pytest -q                        # 7 個單元測試
 ```
 
+進階選項：
+
+```bash
+python run_research.py --source yfinance --tickers-file tickers.txt --out output_custom  # 自訂股票清單
+python run_research.py --source yfinance --tickers-file tickers.txt --top-n 200          # 只取流動性前 200 名
+python run_research.py --n-synth 50 --out output_synth50                                 # 50 檔模擬市場（檢定力實驗）
+```
+
+若沒有任何因子通過篩選，程式會改為**探索模式**並在報告中明確標示。樣本內 IC 顯著為負的因子會反向使用。
+
 輸出在 `output/`：`REPORT.md`（完整研究報告）、11 張圖、所有中間結果 CSV。
 
 ## 研究流程

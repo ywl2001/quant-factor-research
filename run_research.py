@@ -34,10 +34,14 @@ def main(args):
 
     # ------------------------------------------------ 1. 資料
     if args.source == "yfinance":
-        p = data.load_yfinance(start=args.start)
+        tickers = None
+        if args.tickers_file:
+            with open(args.tickers_file, encoding="utf-8") as fh:
+                tickers = [t.strip() for t in fh if t.strip() and not t.strip().startswith("#")]
+        p = data.load_yfinance(tickers=tickers, start=args.start)
     else:
-        p = data.make_synthetic(seed=args.seed)
-    mask = data.universe_mask(p, min_history=252)
+        p = data.make_synthetic(n_stocks=args.n_synth, seed=args.seed)
+    mask = data.universe_mask(p, min_history=252, top_n=args.top_n)
     log["data"] = {"source": p.source, "n_stocks": p.close.shape[1],
                    "start": str(p.close.index[0].date()), "end": str(p.close.index[-1].date()),
                    "n_days": len(p.close), "avg_universe": float(mask.sum(axis=1).iloc[260:].mean())}
@@ -92,14 +96,32 @@ def main(args):
     print("[3] factor eval done")
 
     # ------------------------------------------------ 4. 因子篩選（只看樣本內！）
-    # 規則：|t_NW| > 2、單調性 ≥ 0.8；高度相關（>0.7）者保留 ICIR 較高的一個
-    cand = ev_is[(ev_is["t_NW"] > 2) & (ev_is["monotonicity"] >= 0.8)].sort_values("ICIR", ascending=False)
-    selected = []
-    for k in cand.index:
-        if all(abs(corr.loc[k, s]) < 0.7 for s in selected):
-            selected.append(k)
+    # 方向依樣本內 IC 決定；若沒有因子通過嚴格規則，改用探索模式。
+    sign = np.sign(ev_is["IC_mean"]).replace(0, 1)
+    adj_mono = ev_is["monotonicity"] * sign
+    ranked = ev_is.assign(abs_icir=ev_is["ICIR"].abs()).sort_values("abs_icir", ascending=False)
+
+    def dedupe(names, k_max=None):
+        out_ = []
+        for k in names:
+            if all(abs(corr.loc[k, s]) < 0.7 for s in out_):
+                out_.append(k)
+            if k_max and len(out_) >= k_max:
+                break
+        return out_
+
+    strict = ranked[(ranked["t_NW"].abs() > 2) & (adj_mono.reindex(ranked.index) >= 0.8)].index
+    selected = dedupe(strict)
+    log["selection_mode"] = "strict"
+    if not selected:
+        selected = dedupe(ranked.index, k_max=3)
+        log["selection_mode"] = "exploratory"
+    flipped = [k for k in selected if sign[k] < 0]
+    for k in flipped:
+        proc[k] = -proc[k]
     log["selected"] = selected
-    print("[4] selected", selected)
+    log["flipped"] = flipped
+    print("[4] selected", selected, "mode:", log["selection_mode"], "flipped:", flipped)
 
     # ------------------------------------------------ 5. 合成 + 回測
     sel = {k: proc[k] for k in selected}
@@ -201,5 +223,9 @@ if __name__ == "__main__":
     ap.add_argument("--source", default="synthetic", choices=["synthetic", "yfinance"])
     ap.add_argument("--start", default="2015-01-01")
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--tickers-file", default=None,
+                    help="自訂股票清單（每行一個代碼，如 2330.TW 或 AAPL）")
+    ap.add_argument("--top-n", type=int, default=None, help="只取成交金額前 N 名的股票")
+    ap.add_argument("--n-synth", type=int, default=150, help="模擬市場的股票數")
     ap.add_argument("--out", default="output")
     main(ap.parse_args())
