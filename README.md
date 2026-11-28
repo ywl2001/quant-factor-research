@@ -1,5 +1,7 @@
 # Cross-Sectional Equity Factor Research｜橫斷面股票因子研究
 
+[Cross-Sectional Equity Factor Research｜獨立橫斷面因子研究.pdf](https://github.com/user-attachments/files/35540613/Cross-Sectional.Equity.Factor.Research.pdf)
+
 > 一個從資料、因子、統計檢定、回測、風險到組合配置的**完整、可重現**量化研究框架。
 > 純 Python（pandas / numpy / scipy），不依賴任何量化平台。
 
