@@ -204,6 +204,9 @@ def write_markdown(out, log, grid, ev_is, ev_oos, perf, perf_mkt, cost, rb, expo
     src_note = ("**資料說明：本次為模擬市場資料**（含市場、產業與個股雜訊，並植入微弱的動能/反轉/低波動效應），"
                 "用來驗證研究流程是否能「找回已知訊號、拒絕假訊號」。以真實台股執行請用 "
                 "`python run_research.py --source yfinance`。" if d["source"] == "synthetic"
+                else f"**資料說明：yfinance 台灣上市公司日資料，自訂股票清單（{d['tickers_file']}，"
+                     f"{d['tickers_count']} 檔）。**"
+                     "股票池依指定名單建立，歷史分析可能存在存活者偏差。" if d.get("tickers_file")
                 else "**資料說明：yfinance 台灣50 成分股日資料（還原權值）。** 成分股清單為現行名單，存在倖存者偏差，見「研究限制」。")
     pc = ["ann_return", "ann_vol", "max_drawdown", "VaR95_daily", "CVaR95_daily", "hit_rate", "avg_turnover"]
     cols = ["ann_return", "ann_vol", "sharpe", "sortino", "max_drawdown", "calmar", "beta_to_mkt", "avg_turnover"]

@@ -45,6 +45,9 @@ def main(args):
     log["data"] = {"source": p.source, "n_stocks": p.close.shape[1],
                    "start": str(p.close.index[0].date()), "end": str(p.close.index[-1].date()),
                    "n_days": len(p.close), "avg_universe": float(mask.sum(axis=1).iloc[260:].mean())}
+    if args.source == "yfinance" and args.tickers_file:
+        log["data"]["tickers_file"] = os.path.basename(args.tickers_file)
+        log["data"]["tickers_count"] = len(tickers)
     print("[1] data", log["data"])
 
     is_idx, oos_idx, cut = val.split_is_oos(p.close.index, oos_frac=0.3)
