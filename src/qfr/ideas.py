@@ -9,7 +9,6 @@ from __future__ import annotations
 import itertools
 
 import numpy as np
-import pandas as pd
 
 from .data import Panel
 
@@ -39,9 +38,11 @@ def _illiq(p, L):
     return np.log(x.rolling(L, min_periods=int(L * 0.7)).mean() + 1e-12)
 
 
-def _tshock(p, s, l):
+def _tshock(p, short_window, long_window):
     v = np.log(p.volume.replace(0, np.nan))
-    return v.rolling(s).mean() - v.rolling(l, min_periods=int(l * 0.7)).mean()
+    return v.rolling(short_window).mean() - v.rolling(
+        long_window, min_periods=int(long_window * 0.7)
+    ).mean()
 
 
 def _ma_gap(p, L):
@@ -86,8 +87,15 @@ def generate_ideas(p: Panel):
         yield f"vpc_L{L}", "量價", {"L": L}, _vpc(p, L)
     for L in [5, 10, 21, 63, 126]:
         yield f"illiq_L{L}", "流動性", {"L": L}, _illiq(p, L)
-    for s, l in itertools.product([1, 2, 3, 5, 10, 21], [42, 63, 126, 252]):
-        yield f"tshock_s{s}_l{l}", "量價", {"s": s, "l": l}, _tshock(p, s, l)
+    for short_window, long_window in itertools.product(
+        [1, 2, 3, 5, 10, 21], [42, 63, 126, 252]
+    ):
+        yield (
+            f"tshock_s{short_window}_l{long_window}",
+            "量價",
+            {"s": short_window, "l": long_window},
+            _tshock(p, short_window, long_window),
+        )
     if p.high is not None:
         for L in [5, 10, 21, 42, 63]:
             yield f"range_L{L}", "風險", {"L": L}, _range(p, L)

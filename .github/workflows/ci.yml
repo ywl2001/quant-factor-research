@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install ruff==0.17.6
+
+      - name: Lint with Ruff
+        run: ruff check run_research.py src tests
+
+      - name: Run unit tests
+        run: python -m pytest -q
+
+      - name: Run synthetic research smoke test
+        run: |
+          python run_research.py --source synthetic --out output_ci
+          test -s output_ci/REPORT.md
+          test -s output_ci/summary.json
+
+      - name: Upload research report and figures
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-research-report
+          path: |
+            output_ci/REPORT.md
+            output_ci/summary.json
+            output_ci/*.png
+          if-no-files-found: error
