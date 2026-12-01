@@ -1,30 +1,30 @@
 {
   "data": {
-    "source": "synthetic",
-    "n_stocks": 150,
-    "start": "2017-01-02",
-    "end": "2024-09-23",
-    "n_days": 2016,
-    "avg_universe": 144.99031890660592
+    "source": "yfinance",
+    "n_stocks": 50,
+    "start": "2015-01-05",
+    "end": "2026-11-27",
+    "n_days": 2895,
+    "avg_universe": 49.71954459203036
   },
   "split": {
-    "is_end": "2022-05-30",
-    "oos_start": "2022-05-31"
+    "is_end": "2023-05-03",
+    "oos_start": "2023-05-04"
   },
   "grid": {
     "n_ideas": 102,
-    "sig_raw_5pct": 67,
-    "sig_holm": 54,
-    "sig_BH": 66,
-    "pass_t3": 59,
-    "sign_consistency_IS_OOS": 0.7941176470588235,
-    "corr_IC_IS_OOS": 0.8449505933991085
+    "sig_raw_5pct": 17,
+    "sig_holm": 0,
+    "sig_BH": 0,
+    "pass_t3": 0,
+    "sign_consistency_IS_OOS": 0.8529411764705882,
+    "corr_IC_IS_OOS": 0.8493351949663577
   },
+  "selection_mode": "strict",
   "selected": [
-    "mom_12_1",
-    "low_vol_60d",
     "mom_6_1"
   ],
-  "deflated_sharpe_prob": 0.710604118364311,
-  "runtime_sec": 15.8
+  "flipped": [],
+  "deflated_sharpe_prob": 0.5431661928740156,
+  "runtime_sec": 12.8
 }
