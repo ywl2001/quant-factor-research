@@ -24,7 +24,7 @@
 pip install -r requirements.txt
 python run_research.py                     # 模擬市場：約 25 秒，驗證流程
 python run_research.py --source yfinance   # 台灣50 真實資料（需網路）
-python -m pytest -q                        # 7 個單元測試
+python -m pytest -q                        # 8 個單元測試
 ```
 
 進階選項：
@@ -47,6 +47,66 @@ python run_research.py --n-synth 50 --out output_synth50                        
    → 102 個構想網格 + 多重檢定 → 樣本內篩選（t>2、單調性、去重複）
    → 滾動 ICIR 加權合成 → 回測（延遲1日、20bps）→ 風險 → 樣本外驗證 → 配置
 ```
+
+## 架構與資料流
+
+`run_research.py` 是流程入口，將下列模組串成一次完整研究：
+
+```mermaid
+flowchart LR
+    CLI["run_research.py<br/>CLI 參數與流程協調"]
+    DATA["data.py<br/>載入、清理、股票池遮罩"]
+    FACTORS["factors.py<br/>核心因子"]
+    IDEAS["ideas.py<br/>102 個構想網格"]
+    PRE["preprocess.py<br/>去極值、中性化、標準化"]
+    EVAL["evaluation.py<br/>IC、ICIR、NW t、單調性"]
+    VALID["validation.py<br/>樣本切分、多重檢定、DSR"]
+    SELECT["樣本內篩選<br/>相關性去重／探索模式"]
+    PORT["portfolio.py<br/>訊號合成與配置"]
+    BT["backtest.py<br/>延遲成交與交易成本"]
+    RISK["risk.py<br/>績效、回撤、曝險"]
+    REPORT["report.py<br/>Markdown 報告與圖表"]
+    OUTPUT["輸出目錄<br/>summary.json、CSV、PNG、REPORT.md"]
+
+    CLI --> DATA
+    DATA --> FACTORS
+    DATA --> IDEAS
+    DATA --> PRE
+    FACTORS --> PRE
+    PRE --> EVAL
+    IDEAS --> EVAL
+    DATA --> VALID
+    EVAL --> VALID
+    EVAL --> SELECT
+    SELECT --> PORT
+    PRE --> PORT
+    DATA --> PORT
+    PORT --> BT
+    DATA --> BT
+    BT --> RISK
+    PORT --> RISK
+    EVAL --> REPORT
+    VALID --> REPORT
+    SELECT --> REPORT
+    BT --> REPORT
+    RISK --> REPORT
+    REPORT --> OUTPUT
+```
+
+資料以 `data.py` 的 `Panel` 與逐日股票池遮罩流入因子、前處理及回測。構想網格和核心因子評估後，篩選只使用樣本內結果；若沒有因子通過嚴格條件，流程會明確切換到探索模式。回測報酬與權重再交給風險分析及報告產生器。
+
+| 模組 | 主要輸入 → 輸出 |
+|---|---|
+| `data.py` | yfinance／合成資料 → 價格、報酬、成交量、產業及股票池 |
+| `factors.py`、`ideas.py` | 市場資料 → 核心訊號與參數化研究構想 |
+| `preprocess.py`、`evaluation.py`、`validation.py` | 原始訊號與報酬 → 標準化因子、評估統計及檢定結果 |
+| `portfolio.py`、`backtest.py` | 篩選後訊號與價格 → 組合權重、報酬及換手 |
+| `risk.py`、`report.py` | 策略結果與評估統計 → 風險指標、Markdown、圖表及 CSV |
+
+### CI 與安全檢查
+
+- [CI workflow](.github/workflows/ci.yml)：push／PR 時執行 Ruff、pytest 和合成資料 smoke test，並保存研究報告及圖表 artifact。
+- [CodeQL workflow](.github/workflows/codeql.yml)：對 Python 程式碼執行 CodeQL 分析，包含 push／PR 與定期掃描。
 
 ## 為什麼先用模擬資料？——驗證「研究流程本身」是對的
 
