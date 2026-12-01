@@ -51,6 +51,19 @@ python run_research.py --n-synth 50 --out output_synth50
 
 ## 研究流程
 
+![量化因子研究架構流程圖](docs/architecture/quant-factor-research-architecture.svg)
+
+此架構圖也提供 VS Code 互動版，以及可在瀏覽器點選節點的 [GitHub Pages 網頁](https://ywl2001.github.io/quant-factor-research/)。開啟節點可查看程式輸入、處理步驟、輸出數據與研究洞察。圖表資料來源為 `.github/extensions/quant-factor-research-architecture/diagram.json`。
+
+修改圖表資料後，重新產生 README 使用的靜態 SVG 及 Pages 網頁資料；`--check` 檢查生成檔是否過期，不會修改檔案：
+
+```bash
+python scripts/render_architecture_svg.py
+python scripts/render_architecture_svg.py --check
+```
+
+Pages 由 `.github/workflows/deploy-pages.yml` 自動部署：合併到 `main` 後會更新網站。初次設定時，請在 GitHub 專案的 **Settings → Pages → Build and deployment → Source** 選擇 **GitHub Actions**。本機預覽互動網頁可執行 `python -m http.server 8000 --directory docs`，再開啟 `http://localhost:8000`。
+
 ```
 經濟假說 → 因子計算 → 前處理（MAD去極值 / 產業中性 / z-score）
    → 單因子評估（Rank IC、ICIR、NW t、分位數單調性、IC衰減、換手）

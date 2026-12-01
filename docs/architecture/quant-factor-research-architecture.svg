@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1000 960" role="img" aria-labelledby="title description">
+  <title id="title">Quant Factor Research｜橫斷面因子研究</title>
+  <desc id="description">像拼積木一樣：先載入股價，再測試因子、篩選和回測，最後檢查風險並寫成報告。點選節點，看每一步的輸入、程式、結果與洞察。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#91a6bf"/>
+    </marker>
+  </defs>
+  <rect width="100%" height="100%" rx="18" fill="#f3f6fb"/>
+  <text x="30" y="52" fill="#17263c" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="26" font-weight="700">
+    Quant Factor Research｜橫斷面因子研究
+  </text>
+  <text x="30" y="80" fill="#52647e" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="14">
+    像拼積木一樣：先載入股價，再測試因子、篩選和回測，最後檢查風險並寫成報告。點選節點，看每一步的輸入、程式、結果與洞察。
+  </text>
+  <path d="M210.0,163.0 C210.0,163.0 410.0,163.0 410.0,163.0" fill="none" stroke="#91a6bf" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <path d="M590.0,163.0 C590.0,163.0 750.0,163.0 750.0,163.0" fill="none" stroke="#91a6bf" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <path d="M750.0,194.5 C750.0,257.5 390.0,257.5 390.0,320.5" fill="none" stroke="#91a6bf" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <path d="M800.0,217.0 C800.0,257.5 740.0,257.5 740.0,298.0" fill="none" stroke="#91a6bf" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <path d="M363.2,406.0 C363.2,437.5 436.8,437.5 436.8,469.0" fill="none" stroke="#91a6bf" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <path d="M500.0,577.0 C500.0,590.5 500.0,590.5 500.0,604.0" fill="none" stroke="#91a6bf" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <path d="M500.0,712.0 C500.0,721.0 500.0,721.0 500.0,730.0" fill="none" stroke="#91a6bf" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <path d="M410.0,808.3 C410.0,824.5 290.0,824.5 290.0,840.7" fill="none" stroke="#91a6bf" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <path d="M500.0,838.0 C500.0,824.5 500.0,824.5 500.0,811.0" fill="none" stroke="#91a6bf" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <path d="M590.0,808.3 C590.0,824.5 710.0,824.5 710.0,840.7" fill="none" stroke="#91a6bf" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <path d="M290.0,865.0 C290.0,865.0 710.0,865.0 710.0,865.0" fill="none" stroke="#91a6bf" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <path d="M590.0,865.0 C590.0,865.0 710.0,865.0 710.0,865.0" fill="none" stroke="#91a6bf" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <path d="M710.5,406.0 C710.5,608.5 789.5,608.5 789.5,811.0" fill="none" stroke="#91a6bf" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <g aria-label="研究流程入口">
+    <rect x="25.0" y="115.0" width="190" height="96" rx="13" fill="#fff" stroke="#c9d8e9" stroke-width="1.5"/>
+    <path d="M28.0,129.0 v68 a5,5 0 0 0 5,5 h0" stroke="#3978c5" stroke-width="5" fill="none"/>
+    <text x="120.0" y="158.0" text-anchor="middle" fill="#17263c" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="15" font-weight="700">
+      <tspan x="120.0" dy="0">研究流程入口</tspan>
+    </text>
+    <text x="120.0" y="188.0" text-anchor="middle" fill="#667992" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="12">起點</text>
+  </g>
+  <g aria-label="市場資料來源">
+    <rect x="405.0" y="115.0" width="190" height="96" rx="13" fill="#fff" stroke="#c9d8e9" stroke-width="1.5"/>
+    <path d="M408.0,129.0 v68 a5,5 0 0 0 5,5 h0" stroke="#3978c5" stroke-width="5" fill="none"/>
+    <text x="500.0" y="158.0" text-anchor="middle" fill="#17263c" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="15" font-weight="700">
+      <tspan x="500.0" dy="0">市場資料來源</tspan>
+    </text>
+    <text x="500.0" y="188.0" text-anchor="middle" fill="#667992" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="12">資料</text>
+  </g>
+  <g aria-label="清理資料與可投資池">
+    <rect x="745.0" y="115.0" width="190" height="96" rx="13" fill="#fff" stroke="#c9d8e9" stroke-width="1.5"/>
+    <path d="M748.0,129.0 v68 a5,5 0 0 0 5,5 h0" stroke="#3978c5" stroke-width="5" fill="none"/>
+    <text x="840.0" y="158.0" text-anchor="middle" fill="#17263c" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="15" font-weight="700">
+      <tspan x="840.0" dy="0">清理資料與可投資池</tspan>
+    </text>
+    <text x="840.0" y="188.0" text-anchor="middle" fill="#667992" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="12">資料</text>
+  </g>
+  <g aria-label="核心因子研究">
+    <rect x="205.0" y="304.0" width="190" height="96" rx="13" fill="#fff" stroke="#c9d8e9" stroke-width="1.5"/>
+    <path d="M208.0,318.0 v68 a5,5 0 0 0 5,5 h0" stroke="#3978c5" stroke-width="5" fill="none"/>
+    <text x="300.0" y="347.0" text-anchor="middle" fill="#17263c" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="15" font-weight="700">
+      <tspan x="300.0" dy="0">核心因子研究</tspan>
+    </text>
+    <text x="300.0" y="377.0" text-anchor="middle" fill="#667992" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="12">研究</text>
+  </g>
+  <g aria-label="構想網格與多重檢定">
+    <rect x="605.0" y="304.0" width="190" height="96" rx="13" fill="#fff" stroke="#c9d8e9" stroke-width="1.5"/>
+    <path d="M608.0,318.0 v68 a5,5 0 0 0 5,5 h0" stroke="#3978c5" stroke-width="5" fill="none"/>
+    <text x="700.0" y="347.0" text-anchor="middle" fill="#17263c" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="15" font-weight="700">
+      <tspan x="700.0" dy="0">構想網格與多重檢定</tspan>
+    </text>
+    <text x="700.0" y="377.0" text-anchor="middle" fill="#667992" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="12">研究</text>
+  </g>
+  <g aria-label="樣本內篩選與驗證切分">
+    <rect x="405.0" y="475.0" width="190" height="96" rx="13" fill="#fff" stroke="#c9d8e9" stroke-width="1.5"/>
+    <path d="M408.0,489.0 v68 a5,5 0 0 0 5,5 h0" stroke="#3978c5" stroke-width="5" fill="none"/>
+    <text x="500.0" y="518.0" text-anchor="middle" fill="#17263c" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="15" font-weight="700">
+      <tspan x="500.0" dy="0">樣本內篩選與驗證切分</tspan>
+    </text>
+    <text x="500.0" y="548.0" text-anchor="middle" fill="#667992" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="12">檢查</text>
+  </g>
+  <g aria-label="訊號合成">
+    <rect x="405.0" y="610.0" width="190" height="96" rx="13" fill="#fff" stroke="#c9d8e9" stroke-width="1.5"/>
+    <path d="M408.0,624.0 v68 a5,5 0 0 0 5,5 h0" stroke="#3978c5" stroke-width="5" fill="none"/>
+    <text x="500.0" y="653.0" text-anchor="middle" fill="#17263c" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="15" font-weight="700">
+      <tspan x="500.0" dy="0">訊號合成</tspan>
+    </text>
+    <text x="500.0" y="683.0" text-anchor="middle" fill="#667992" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="12">組合</text>
+  </g>
+  <g aria-label="策略回測">
+    <rect x="405.0" y="736.0" width="190" height="96" rx="13" fill="#fff" stroke="#c9d8e9" stroke-width="1.5"/>
+    <path d="M408.0,750.0 v68 a5,5 0 0 0 5,5 h0" stroke="#3978c5" stroke-width="5" fill="none"/>
+    <text x="500.0" y="779.0" text-anchor="middle" fill="#17263c" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="15" font-weight="700">
+      <tspan x="500.0" dy="0">策略回測</tspan>
+    </text>
+    <text x="500.0" y="809.0" text-anchor="middle" fill="#667992" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="12">回測</text>
+  </g>
+  <g aria-label="風險與穩健性">
+    <rect x="105.0" y="817.0" width="190" height="96" rx="13" fill="#fff" stroke="#c9d8e9" stroke-width="1.5"/>
+    <path d="M108.0,831.0 v68 a5,5 0 0 0 5,5 h0" stroke="#3978c5" stroke-width="5" fill="none"/>
+    <text x="200.0" y="860.0" text-anchor="middle" fill="#17263c" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="15" font-weight="700">
+      <tspan x="200.0" dy="0">風險與穩健性</tspan>
+    </text>
+    <text x="200.0" y="890.0" text-anchor="middle" fill="#667992" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="12">分析</text>
+  </g>
+  <g aria-label="多策略資產配置">
+    <rect x="405.0" y="817.0" width="190" height="96" rx="13" fill="#fff" stroke="#c9d8e9" stroke-width="1.5"/>
+    <path d="M408.0,831.0 v68 a5,5 0 0 0 5,5 h0" stroke="#3978c5" stroke-width="5" fill="none"/>
+    <text x="500.0" y="860.0" text-anchor="middle" fill="#17263c" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="15" font-weight="700">
+      <tspan x="500.0" dy="0">多策略資產配置</tspan>
+    </text>
+    <text x="500.0" y="890.0" text-anchor="middle" fill="#667992" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="12">組合</text>
+  </g>
+  <g aria-label="報告與研究產物">
+    <rect x="705.0" y="817.0" width="190" height="96" rx="13" fill="#fff" stroke="#c9d8e9" stroke-width="1.5"/>
+    <path d="M708.0,831.0 v68 a5,5 0 0 0 5,5 h0" stroke="#3978c5" stroke-width="5" fill="none"/>
+    <text x="800.0" y="860.0" text-anchor="middle" fill="#17263c" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="15" font-weight="700">
+      <tspan x="800.0" dy="0">報告與研究產物</tspan>
+    </text>
+    <text x="800.0" y="890.0" text-anchor="middle" fill="#667992" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="12">結果</text>
+  </g>
+</svg>

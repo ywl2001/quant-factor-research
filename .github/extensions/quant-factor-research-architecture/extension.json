@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "quant-factor-research-architecture",
+      "displayName": "Quant Factor Research 架構圖",
+      "description": "互動探索量化因子研究流程，查看每個模組的輸入、處理、輸出與洞察。"
+    }
+  ]
+}

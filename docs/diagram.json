@@ -1,0 +1,236 @@
+{
+  "projectName": "Quant Factor Research｜橫斷面因子研究",
+  "summary": "像拼積木一樣：先載入股價，再測試因子、篩選和回測，最後檢查風險並寫成報告。點選節點，看每一步的輸入、程式、結果與洞察。",
+  "nodes": [
+    {
+      "id": "runner",
+      "title": "研究流程入口",
+      "detail": "run_research.py 像廚師的食譜，決定資料從哪裡來、每一步怎麼跑，以及結果存在哪裡。",
+      "group": "起點",
+      "x": 12,
+      "y": 12,
+      "lesson": {
+        "input": "執行指令的選項，例如 --source、--start、--top-n 和 --out。",
+        "process": "Python 的 main() 依順序呼叫 qfr 各模組；共用預測期 5 天、單邊成本 20 bps。",
+        "output": "研究用 Panel 交給下游，並在 output/ 建 CSV、summary.json、圖表和報告。",
+        "meaning": "選項決定用模擬或真實股價、研究期間、股票數量和儲存位置。",
+        "next": "先呼叫 qfr.data 載入資料；接著把同一批資料傳給因子、構想、回測和報告程式。",
+        "insight": "這是流程總開關。換資料來源或期間，後面看到的數字也可能跟著改變。"
+      }
+    },
+    {
+      "id": "data-source",
+      "title": "市場資料來源",
+      "detail": "qfr.data 把不同來源的價格整理成大家都看得懂的同一種資料表。",
+      "group": "資料",
+      "x": 50,
+      "y": 12,
+      "lesson": {
+        "input": "真實模式讀 yfinance 的股價和成交量；模擬模式用 NumPy 製作練習市場。",
+        "process": "data.load_yfinance() 或 make_synthetic() 產生資料，再由 clean_panel() 清理。主要工具是 pandas DataFrame。",
+        "output": "Panel 裡有每日 close、volume，也可能有 high、low 和 sector；returns 由 close 計算。",
+        "meaning": "每一列是一個交易日，每一欄是一檔股票；returns 是股價每天變動比例。",
+        "next": "data.universe_mask() 用價格和成交量挑可交易股票；factors.py、ideas.py、evaluation.py 和 backtest.py 也會讀 Panel。",
+        "insight": "模擬資料適合檢查程式能不能找回已知訊號；真實歷史資料才是觀察市場，但不保證未來相同。"
+      }
+    },
+    {
+      "id": "panel-universe",
+      "title": "清理資料與可投資池",
+      "detail": "程式先剔除不可靠的價格，再替每個交易日標出哪些股票可以參加研究。",
+      "group": "資料",
+      "x": 84,
+      "y": 12,
+      "lesson": {
+        "input": "Panel 的價格、成交量，以及上市天數和流動性條件。",
+        "process": "clean_panel() 清理異常價格；universe_mask() 用歷史天數和約 60 日平均成交金額建立布林遮罩。",
+        "output": "mask：記憶體中的每日股票 True／False 表；summary.json 只記錄平均可投資股票數。",
+        "meaning": "True 表示這檔股票當天符合研究條件；False 表示先不納入。",
+        "next": "mask 先遮住不合條件的因子與構想；遮罩後的訊號再交給回測，也會限制市場報酬和成交額排名。",
+        "insight": "可投資股票數變少，結論可能改變；只用現在的成分股回看過去，也可能漏掉已下市的公司。"
+      }
+    },
+    {
+      "id": "factor-pipeline",
+      "title": "核心因子研究",
+      "detail": "factors.py 把想法變成分數；preprocess.py 整理分數，再用 evaluation.py 檢查它有沒有提示作用。",
+      "group": "研究",
+      "x": 30,
+      "y": 33,
+      "lesson": {
+        "input": "Panel、每日可投資 mask，以及切好的樣本內／樣本外日期。",
+        "process": "compute_all() 算動能、反轉、波動等因子；standard_pipeline() 去極端值、產業中性化和標準化；evaluation.py 算 Rank IC 等指標。",
+        "output": "proc 因子分數、ev_is／ev_oos 評估表、decay 衰減表和 corr 相關表。",
+        "meaning": "因子是給股票排隊的分數；Rank IC 是分數排名與之後報酬排名的關聯，不是保證賺錢。",
+        "next": "ev_is 和 corr 給樣本內篩選；proc 分數交給 portfolio.py 合成，並可供 backtest.py 測試。",
+        "insight": "若樣本內有效、樣本外卻失效，可能只是碰巧；多種因子高度相似，也不代表有很多種獨立證據。"
+      }
+    },
+    {
+      "id": "idea-grid",
+      "title": "構想網格與多重檢定",
+      "detail": "ideas.py 一次改變很多因子設定，evaluation.py 和 validation.py 幫忙分辨穩定結果與運氣。",
+      "group": "研究",
+      "x": 70,
+      "y": 33,
+      "lesson": {
+        "input": "Panel、每日可投資股票 mask，以及 5 日未來報酬。",
+        "process": "ideas.generate_ideas() 產生約 100 個設定；算 Rank IC、Newey–West t 值，再用 Holm、BH 多重檢定修正。使用 pandas、NumPy 和 SciPy。",
+        "output": "output/idea_grid.csv，含各構想樣本內外 IC、t 值和修正後顯著結果。",
+        "meaning": "IC 是分數排序和未來報酬排序有多一致；t 值看證據強弱；修正是避免試太多次就容易撞中。",
+        "next": "構想表不直接挑核心因子；其試驗數和 ICIR 分散度供 Deflated Sharpe 計算，結果交給報告呈現。",
+        "insight": "修正後仍有訊號、且樣本外方向相同，比只挑樣本內最高分更值得留意；仍不是獲利保證。"
+      }
+    },
+    {
+      "id": "is-oos-selection",
+      "title": "樣本內篩選與驗證切分",
+      "detail": "validation.py 把資料分成練習題和最後考試；只用練習成績挑核心因子。",
+      "group": "檢查",
+      "x": 50,
+      "y": 52,
+      "lesson": {
+        "input": "前 70% 樣本內評估 ev_is、因子相關 corr，以及日期切點 cut。",
+        "process": "split_is_oos() 留後 30% 作樣本外；只依樣本內 |t|>2、單調性至少 0.8 和相關低於 0.7 篩選。",
+        "output": "入選因子 selected、需反向的 flipped 名單，以及 strict 或 exploratory 模式。",
+        "meaning": "樣本內像練習題；樣本外像沒看過的考卷。exploratory 表示沒有因子通過嚴格條件。",
+        "next": "selected 和 flipped 交給 portfolio.py 合成；樣本外成績留給 evaluation 和 report.py 檢查，不能用來偷選因子。",
+        "insight": "用未看過的資料考一次，較能發現是否只記住舊資料；通過門檻也不等於未來一定成功。"
+      }
+    },
+    {
+      "id": "signal-combination",
+      "title": "訊號合成",
+      "detail": "portfolio.py 把入選因子的股票分數合在一起，做成回測可以使用的綜合分數。",
+      "group": "組合",
+      "x": 50,
+      "y": 67,
+      "lesson": {
+        "input": "selected 因子的 proc 分數、股價、5 日預測期，以及歷史 IC。",
+        "process": "combine_equal() 平均分數；combine_ic_weighted() 用過去 252 日 ICIR 配權重，延後到資訊可用後才生效。",
+        "output": "combo_equal、combo_ICIR 綜合分數，以及 output/combo_weights.csv 權重表。",
+        "meaning": "綜合分數像把多位同學的投票合併；權重較大的因子，對最後排名影響較多。",
+        "next": "preprocess.zscore() 整理分數，再交給 backtest.run_backtest() 轉成股票持倉；權重也會進報告。",
+        "insight": "等權和 ICIR 加權結果差異很大時，代表選用的合併方法會影響結論，值得比較。"
+      }
+    },
+    {
+      "id": "backtesting",
+      "title": "策略回測",
+      "detail": "backtest.py 假裝照著過去訊號買賣，計算扣掉交易費後的每日結果。",
+      "group": "回測",
+      "x": 50,
+      "y": 81,
+      "lesson": {
+        "input": "綜合或單一因子分數、收盤價、持有 5 天設定和每邊 20 bps 成本假設。",
+        "process": "weights_from_signal() 依排名配多空或純多權重；run_backtest() 延遲交易、模擬價格變化、權重漂移和成本。",
+        "output": "BacktestResult：扣成本 returns、未扣成本 gross、turnover 換手和每日 weights 持倉。",
+        "meaning": "returns 是每日策略結果；turnover 是買賣多少；成本越高，淨報酬越低。",
+        "next": "策略報酬送 risk.py 算風險，也送 portfolio.allocate() 比較配置；圖表和摘要進 report.py。",
+        "insight": "比較扣費前後、樣本內外和不同成本，才能知道結果是否靠太樂觀的假設撐住。"
+      }
+    },
+    {
+      "id": "risk-analysis",
+      "title": "風險與穩健性",
+      "detail": "risk.py 不只看賺多少，也檢查途中可能跌多少、波動多大，以及換假設後會不會變樣。",
+      "group": "分析",
+      "x": 20,
+      "y": 90,
+      "lesson": {
+        "input": "回測 returns、等權市場報酬、持倉風格資料，以及構想網格的試驗數。",
+        "process": "risk.perf_stats() 算績效；測試不同成本與換倉；validation.deflated_sharpe() 考慮試很多次的影響。",
+        "output": "績效、風險、曝險、成本敏感度等 CSV，還有 Deflated Sharpe 摘要。",
+        "meaning": "Sharpe 比較報酬和波動；最大回撤是高點到低點跌幅；beta 看跟市場同漲同跌程度。",
+        "next": "績效表和穩健性結果交給 report.py；策略 returns 也送 portfolio.allocate() 配置。",
+        "insight": "報酬高但回撤很深，可能坐不住；換成本或換倉設定就變差，代表結論不夠穩。"
+      }
+    },
+    {
+      "id": "allocation",
+      "title": "多策略資產配置",
+      "detail": "portfolio.allocate() 把多個策略分配不同比重，看看合在一起是否比較平穩。",
+      "group": "組合",
+      "x": 50,
+      "y": 90,
+      "lesson": {
+        "input": "多個入選單因子策略的每日報酬 returns。",
+        "process": "看過去 252 日估權重，每 21 日再平衡；比較等權、反波動和 Ledoit–Wolf 最小變異數，並延後一天生效。",
+        "output": "組合報酬與權重；權重 CSV 和樣本外 allocation_perf_OOS.csv。",
+        "meaning": "權重就是每個策略分到的比例；組合報酬是這些策略報酬按比例加總。",
+        "next": "配置報酬和權重交給 report.make_figures()、allocation_perf_OOS.csv 和報告表格。",
+        "insight": "不同策略若不總在同時下跌，混合後可能較平順；過去的分散效果不保證未來相同。"
+      }
+    },
+    {
+      "id": "reporting",
+      "title": "報告與研究產物",
+      "detail": "report.py 把前面產生的表格和結果變成圖、CSV 和可閱讀的研究報告。",
+      "group": "結果",
+      "x": 80,
+      "y": 90,
+      "lesson": {
+        "input": "因子評估、構想網格、策略報酬、風險、成本測試和配置結果。",
+        "process": "make_figures() 用 Matplotlib 畫圖；write_markdown() 整理表格與說明；run_research.py 寫 summary.json。",
+        "output": "output/REPORT.md、summary.json、研究 CSV 和 11 張 PNG 圖。",
+        "meaning": "報告把原始分數轉成可比較的證據；樣本外是保留檢查，探索模式代表還沒找到通過嚴格篩選的因子。",
+        "next": "人讀報告和圖表，檢查樣本內外、成本、回撤和限制，再決定要不要做更多研究。",
+        "insight": "把多種檢查放一起看，比盯著單一高報酬數字更能避免誤會；這是研究結果，不是投資保證。"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "runner",
+      "target": "data-source"
+    },
+    {
+      "source": "data-source",
+      "target": "panel-universe"
+    },
+    {
+      "source": "panel-universe",
+      "target": "factor-pipeline"
+    },
+    {
+      "source": "panel-universe",
+      "target": "idea-grid"
+    },
+    {
+      "source": "factor-pipeline",
+      "target": "is-oos-selection"
+    },
+    {
+      "source": "is-oos-selection",
+      "target": "signal-combination"
+    },
+    {
+      "source": "signal-combination",
+      "target": "backtesting"
+    },
+    {
+      "source": "backtesting",
+      "target": "risk-analysis"
+    },
+    {
+      "source": "backtesting",
+      "target": "allocation"
+    },
+    {
+      "source": "backtesting",
+      "target": "reporting"
+    },
+    {
+      "source": "risk-analysis",
+      "target": "reporting"
+    },
+    {
+      "source": "allocation",
+      "target": "reporting"
+    },
+    {
+      "source": "idea-grid",
+      "target": "reporting"
+    }
+  ]
+}
