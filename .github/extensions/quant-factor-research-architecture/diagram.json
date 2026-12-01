@@ -192,6 +192,7 @@
     { "source": "backtesting", "target": "reporting" },
     { "source": "risk-analysis", "target": "reporting" },
     { "source": "allocation", "target": "reporting" },
+    { "source": "idea-grid", "target": "risk-analysis" },
     { "source": "idea-grid", "target": "reporting" }
   ]
 }

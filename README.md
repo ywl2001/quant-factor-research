@@ -98,6 +98,7 @@ flowchart LR
     FACTORS --> PRE
     PRE --> EVAL
     IDEAS --> EVAL
+    IDEAS --> VALID
     DATA --> VALID
     EVAL --> VALID
     EVAL --> SELECT
