@@ -28,10 +28,22 @@ python -m pytest -q                        # 8 個單元測試
 進階選項：
 
 ```bash
-python run_research.py --source yfinance --tickers-file tickers.txt --out output_custom  # 自訂股票清單
-python run_research.py --source yfinance --tickers-file tickers.txt --top-n 200          # 只取流動性前 200 名
-python run_research.py --n-synth 50 --out output_synth50                                 # 50 檔模擬市場（檢定力實驗）
+python run_research.py --source yfinance --tickers-file tickers_tw.txt --out output_custom
+python run_research.py --source yfinance --tickers-file tickers_tw.txt --top-n 200 --out output_liquid200
+python run_research.py --n-synth 50 --out output_synth50
 ```
+
+`--tickers-file` 指向純文字清單：每行一個 yfinance 代碼，不加逗號或引號；空白行及以 `#` 開頭的註解會忽略。例如：
+
+```text
+# 台灣上市公司代碼
+2330.TW
+2454.TW
+```
+
+`tickers_tw.txt` 是本專案依證交所公開資料整理的台灣上市公司市值前 200 名清單。指定 `--tickers-file` 時，`--top-n` 會在該清單下載到的股票中，依過去 60 個交易日的平均成交金額逐日篩選流動性前 N 名；它是流動性篩選，不是市值排名。未提供 ticker 檔時，yfinance 模式使用程式內建的台灣50清單。
+
+`--n-synth 50` 會建立 50 檔**合成股票**，不是抓取台灣50或任何真實股票。當你想快速測試較小股票池、觀察樣本數對因子檢定／篩選的影響，或離線驗證研究流程時使用；模擬結果不應當作真實市場績效。
 
 若沒有任何因子通過篩選，程式會改為**探索模式**並在報告中明確標示。樣本內 IC 顯著為負的因子會反向使用。
 
