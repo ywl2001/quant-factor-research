@@ -103,6 +103,13 @@ def monotonicity(qret: pd.DataFrame) -> float:
     return stats.spearmanr(np.arange(len(m)), m.values).correlation
 
 
+def meets_threshold_with_float_tolerance(
+    values: pd.Series, threshold: float
+) -> pd.Series:
+    """Include the immediately adjacent float below a threshold."""
+    return values.ge(np.nextafter(threshold, -np.inf))
+
+
 def factor_turnover(factor: pd.DataFrame, n_q: int = 5, horizon: int = 5) -> float:
     """頂端分位成分的平均換手（每期有多少比例的股票被換掉）"""
     dates = factor.index[::horizon]

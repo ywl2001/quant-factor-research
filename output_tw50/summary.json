@@ -20,15 +20,11 @@
     "sign_consistency_IS_OOS": 0.8529411764705882,
     "corr_IC_IS_OOS": 0.8493351949663577
   },
-  "selection_mode": "exploratory",
+  "selection_mode": "strict",
   "selected": [
-    "mom_6_1",
-    "mom_12_1",
-    "turnover_shock"
+    "mom_6_1"
   ],
-  "flipped": [
-    "turnover_shock"
-  ],
-  "deflated_sharpe_prob": 0.7303284201794895,
-  "runtime_sec": 12.6
+  "flipped": [],
+  "deflated_sharpe_prob": 0.5431661928740156,
+  "runtime_sec": 12.4
 }

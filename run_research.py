@@ -113,7 +113,8 @@ def main(args):
                 break
         return out_
 
-    strict = ranked[(ranked["t_NW"].abs() > 2) & (adj_mono.reindex(ranked.index) >= 0.8)].index
+    mono_ok = ev.meets_threshold_with_float_tolerance(adj_mono.reindex(ranked.index), 0.8)
+    strict = ranked[(ranked["t_NW"].abs() > 2) & mono_ok].index
     selected = dedupe(strict)
     log["selection_mode"] = "strict"
     if not selected:

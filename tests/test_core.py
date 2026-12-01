@@ -75,3 +75,11 @@ def test_multiple_testing_monotone():
     mt = val.multiple_testing(pv)
     assert (mt["p_holm"] >= mt["p_raw"] - 1e-12).all()
     assert (mt["p_bonferroni"] >= mt["p_holm"] - 1e-12).all()
+
+
+def test_monotonicity_threshold_tolerates_only_float_roundoff():
+    values = pd.Series([0.7999999999999999, 0.8 - 1e-8, 0.8, np.nan])
+
+    assert ev.meets_threshold_with_float_tolerance(values, 0.8).tolist() == [
+        True, False, True, False
+    ]
