@@ -3,7 +3,7 @@
 > 一個從資料、因子、統計檢定、回測、風險到組合配置的**完整、可重現**量化研究框架。
 > 純 Python（pandas / numpy / scipy），不依賴任何量化平台。
 
-![equity](output_tw200/fig_icir.png)
+![各因子樣本內與樣本外 ICIR（市值前 200）](output/tw200/fig_icir.png)
 
 ## 這個專案證明什麼
 
@@ -28,9 +28,9 @@ python -m pytest -q                        # 8 個單元測試
 進階選項：
 
 ```bash
-python run_research.py --source yfinance --tickers-file tickers_tw.txt --out output_custom
-python run_research.py --source yfinance --tickers-file tickers_tw.txt --top-n 200 --out output_liquid200
-python run_research.py --n-synth 50 --out output_synth50
+python run_research.py --source yfinance --tickers-file tickers_tw.txt --out output/tw200
+python run_research.py --source yfinance --tickers-file tickers_tw.txt --top-n 200 --out output/liquid200
+python run_research.py --n-synth 50 --out output/synth50
 ```
 
 `--tickers-file` 指向純文字清單：每行一個 yfinance 代碼，不加逗號或引號；空白行及以 `#` 開頭的註解會忽略。例如：
@@ -47,7 +47,14 @@ python run_research.py --n-synth 50 --out output_synth50
 
 若沒有任何因子通過篩選，程式會改為**探索模式**並在報告中明確標示。樣本內 IC 顯著為負的因子會反向使用。
 
-輸出在 `output/`：`REPORT.md`（完整研究報告）、11 張圖、所有中間結果 CSV。
+每次執行會產生 `REPORT.md`（完整研究報告）、11 張圖和所有中間結果 CSV。未指定 `--out` 時，依資料來源寫入各自的目錄：
+
+| 目錄 | 內容 | 是否納入版控 |
+|---|---|---|
+| `output/synthetic/` | 模擬市場（預設） | ✅ |
+| `output/tw50/` | 台灣50 真實資料 | ✅ |
+| `output/tw200/` | 市值前 200 真實資料 | ✅ |
+| `output/` 下的其他目錄 | 自訂執行結果 | ❌ |
 
 ## 研究流程
 
@@ -129,7 +136,7 @@ flowchart LR
 
 ### CI 與安全檢查
 
-- [CI workflow](.github/workflows/ci.yml)：push／PR 時執行 Ruff、pytest 和合成資料 smoke test，並保存研究報告及圖表 artifact。
+- [CI workflow](.github/workflows/ci.yml)：push／PR 時執行 Ruff（檢查與格式）、架構圖同步檢查、pytest 和合成資料 smoke test，並保存研究報告及圖表 artifact。
 - [CodeQL workflow](.github/workflows/codeql.yml)：對 Python 程式碼執行 CodeQL 分析，包含 push／PR 與定期掃描。
 
 ## 為什麼先用模擬資料？——驗證「研究流程本身」是對的
@@ -152,12 +159,12 @@ flowchart LR
 
 以下為 yfinance 歷史回測；兩組樣本外區間皆為 2023-05-04～2026-11-27。
 
-| 股票池 | Holm 後顯著數 | 原始顯著數 | IC 方向一致率 | 探索組合樣本外 Sharpe | Deflated Sharpe |
-|---|---:|---:|---:|---:|---:|
-| 台灣50（50 檔） | 0 | 17 | 85% | 0.90 | 0.73 |
-| 市值前 200（200 檔） | 0 | 16 | 68% | -2.06 | 0.00* |
+| 股票池 | Holm 後顯著數 | 原始顯著數 | IC 方向一致率 | 篩選模式 | ICIR 組合樣本外 Sharpe | Deflated Sharpe |
+|---|---:|---:|---:|---|---:|---:|
+| 台灣50（50 檔） | 0 | 17 | 85% | 嚴格（`mom_6_1`） | 0.63 | 0.54 |
+| 市值前 200（200 檔） | 0 | 16 | 68% | 探索 | -2.06 | 0.00* |
 
-兩組均未有核心因子通過嚴格樣本內篩選，因此結果處於**探索模式**，不是已驗證的投資策略。兩組績效方向相反，反映結果對股票池選擇敏感；台灣50 使用現行成分股，200 檔則依 2026-11-26 市值名單回測，兩者都有存活者偏差，且 200 檔並非歷史逐日市值前 200 名。
+台灣50 只有 `mom_6_1` 通過嚴格樣本內篩選；200 檔沒有核心因子通過，因此處於**探索模式**。兩組的構想網格在 Holm 修正後都沒有顯著結果，都不是已驗證的投資策略。兩組績效方向相反，反映結果對股票池選擇敏感；台灣50 使用現行成分股，200 檔則依 2026-11-26 市值名單回測，兩者都有存活者偏差，且 200 檔並非歷史逐日市值前 200 名。
 
 \* Deflated Sharpe 顯示至小數點後兩位；200 檔的未四捨五入值為 `5.89e-07`。
 
@@ -165,10 +172,10 @@ flowchart LR
 
 | 策略 | 年化報酬 | Sharpe | 最大回撤 |
 |---|---|---|---|
-| ICIR 加權多空組合 | 13.6% | 2.62 | -2.7% |
-| 等權多空組合 | 11.7% | 2.37 | -3.0% |
+| ICIR 加權多空組合 | 9.9% | 2.00 | -2.4% |
+| 等權多空組合 | 8.4% | 1.86 | -3.9% |
 
-> ⚠️ 模擬市場的訊號是刻意植入的，數字只用來證明流程能正確運作，**不代表真實市場可獲得的報酬**。真實資料結果請見 `--source yfinance` 執行後的報告。
+> ⚠️ 模擬市場的訊號是刻意植入的，數字只用來證明流程能正確運作，**不代表真實市場可獲得的報酬**。真實資料結果請見 `output/tw50/REPORT.md` 與 `output/tw200/REPORT.md`。
 
 ## 專案結構
 
@@ -187,12 +194,18 @@ quant-factor-research/
 │   ├── validation.py        # 多重檢定、Deflated Sharpe
 │   └── report.py            # 圖表與報告
 ├── tests/test_core.py       # 前視偏差、隨機訊號、成本、中性化等測試
+├── scripts/                 # 產生架構圖 SVG 與 Pages 資料
+├── docs/                    # GitHub Pages 互動架構圖
+├── tickers_tw.txt           # 台灣上市公司市值前 200 名清單
 └── output/                  # 報告、圖表、CSV
+    ├── synthetic/           # 模擬市場
+    ├── tw50/                # 台灣50
+    └── tw200/               # 市值前 200
 ```
 
 ## 研究限制
 
-倖存者偏差（現行成分股）、台股放空限制、成本模型簡化、尚未納入基本面因子、網格內構想高度相關。詳見 `output/REPORT.md` 第 8 節。
+倖存者偏差（現行成分股）、台股放空限制、成本模型簡化、尚未納入基本面因子、網格內構想高度相關。詳見 `output/tw50/REPORT.md` 第 8 節。
 
 ## 參考文獻
 

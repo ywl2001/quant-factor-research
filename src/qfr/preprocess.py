@@ -3,6 +3,7 @@
 -----------------------
 標準三步驟：去極值 → 中性化 → 標準化（皆為「橫斷面」逐日操作）。
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -26,8 +27,11 @@ def rank_normalize(f: pd.DataFrame) -> pd.DataFrame:
     return f.rank(axis=1, pct=True) - 0.5
 
 
-def neutralize(f: pd.DataFrame, exposures: dict[str, pd.DataFrame] | None = None,
-               sector: pd.Series | None = None) -> pd.DataFrame:
+def neutralize(
+    f: pd.DataFrame,
+    exposures: dict[str, pd.DataFrame] | None = None,
+    sector: pd.Series | None = None,
+) -> pd.DataFrame:
     """
     逐日橫斷面迴歸：f = X·b + ε，取殘差 ε 作為中性化後因子。
     X 可包含產業虛擬變數、規模、beta 等 → 去除「其實只是在押產業/大小型股」的部分。
@@ -55,9 +59,12 @@ def neutralize(f: pd.DataFrame, exposures: dict[str, pd.DataFrame] | None = None
     return out
 
 
-def standard_pipeline(f: pd.DataFrame, mask: pd.DataFrame | None = None,
-                      sector: pd.Series | None = None,
-                      exposures: dict | None = None) -> pd.DataFrame:
+def standard_pipeline(
+    f: pd.DataFrame,
+    mask: pd.DataFrame | None = None,
+    sector: pd.Series | None = None,
+    exposures: dict | None = None,
+) -> pd.DataFrame:
     if mask is not None:
         f = f.where(mask)
     f = winsorize_mad(f)

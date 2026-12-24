@@ -1,27 +1,43 @@
 """
 報告產生 Report generation：圖表（PNG）+ Markdown 研究報告
 """
+
 from __future__ import annotations
 
 import matplotlib
+
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
 # 經過色盲檢驗的類別色（固定順序）
 C = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 GRAY, INK, INK2 = "#9c9c9c", "#191919", "#666666"
 BLUES = ["#c9def7", "#94bdee", "#5e9ce6", "#257de0", "#1a5aa3"]
 
-plt.rcParams.update({
-    "figure.dpi": 130, "savefig.dpi": 130, "font.size": 9.5,
-    "axes.spines.top": False, "axes.spines.right": False,
-    "axes.edgecolor": "#cccccc", "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2,
-    "axes.grid": True, "grid.color": "#eeeeee", "grid.linewidth": 0.8,
-    "axes.titleweight": "bold", "axes.titlesize": 11, "axes.titlecolor": INK,
-    "legend.frameon": False, "lines.linewidth": 1.8, "axes.axisbelow": True,
-})
+plt.rcParams.update(
+    {
+        "figure.dpi": 130,
+        "savefig.dpi": 130,
+        "font.size": 9.5,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.edgecolor": "#cccccc",
+        "axes.labelcolor": INK2,
+        "xtick.color": INK2,
+        "ytick.color": INK2,
+        "axes.grid": True,
+        "grid.color": "#eeeeee",
+        "grid.linewidth": 0.8,
+        "axes.titleweight": "bold",
+        "axes.titlesize": 11,
+        "axes.titlecolor": INK,
+        "legend.frameon": False,
+        "lines.linewidth": 1.8,
+        "axes.axisbelow": True,
+    }
+)
 
 
 def _save(fig, out, name):
@@ -32,15 +48,18 @@ def _save(fig, out, name):
     return f"fig_{name}.png"
 
 
-def make_figures(out, grid, ev_is, ev_oos, decay, corr, strategies, mkt, cut, q_oos,
-                 cost, ic_series, alloc):
+def make_figures(
+    out, grid, ev_is, ev_oos, decay, corr, strategies, mkt, cut, q_oos, cost, ic_series, alloc
+):
     figs = {}
 
     # 1. 淨值曲線（含樣本外分界）
     fig, ax = plt.subplots(figsize=(9, 4.2))
-    labels = {"combo_ICIR": "Long-short, ICIR-weighted combo",
-              "combo_equal": "Long-short, equal-weight combo",
-              "combo_ICIR_longonly": "Long-only top quintile"}
+    labels = {
+        "combo_ICIR": "Long-short, ICIR-weighted combo",
+        "combo_equal": "Long-short, equal-weight combo",
+        "combo_ICIR_longonly": "Long-only top quintile",
+    }
     for i, (k, r) in enumerate(strategies.items()):
         ax.plot((1 + r).cumprod(), color=C[i], label=labels.get(k, k))
     ax.plot((1 + mkt).cumprod(), color=GRAY, lw=1.4, ls="--", label="Market (equal-weight)")
@@ -66,7 +85,9 @@ def make_figures(out, grid, ev_is, ev_oos, decay, corr, strategies, mkt, cut, q_
     qm = q_oos.drop(columns="LS").mean() * (252 / 5)
     ax.bar(qm.index, qm.values, color=BLUES, width=0.6)
     for x, v in zip(qm.index, qm.values):
-        ax.text(x, v, f"{v:.1%}", ha="center", va="bottom" if v >= 0 else "top", fontsize=8.5, color=INK)
+        ax.text(
+            x, v, f"{v:.1%}", ha="center", va="bottom" if v >= 0 else "top", fontsize=8.5, color=INK
+        )
     ax.axhline(0, color="#cccccc", lw=1)
     ax.set_title("Out-of-sample annualized return by quintile")
     ax.set_xlabel("Q1 = lowest combo score … Q5 = highest")
@@ -76,10 +97,25 @@ def make_figures(out, grid, ev_is, ev_oos, decay, corr, strategies, mkt, cut, q_
     # 4. 構想網格：樣本內 vs 樣本外 IC
     fig, ax = plt.subplots(figsize=(5.8, 4.6))
     sig = grid["sig_holm"]
-    ax.scatter(grid.loc[~sig, "IC_IS"], grid.loc[~sig, "IC_OOS"], s=26, color=GRAY,
-               alpha=0.7, label=f"Not significant after Holm ({(~sig).sum()})", edgecolor="white", lw=0.6)
-    ax.scatter(grid.loc[sig, "IC_IS"], grid.loc[sig, "IC_OOS"], s=34, color=C[0],
-               label=f"Significant after Holm ({sig.sum()})", edgecolor="white", lw=0.6)
+    ax.scatter(
+        grid.loc[~sig, "IC_IS"],
+        grid.loc[~sig, "IC_OOS"],
+        s=26,
+        color=GRAY,
+        alpha=0.7,
+        label=f"Not significant after Holm ({(~sig).sum()})",
+        edgecolor="white",
+        lw=0.6,
+    )
+    ax.scatter(
+        grid.loc[sig, "IC_IS"],
+        grid.loc[sig, "IC_OOS"],
+        s=34,
+        color=C[0],
+        label=f"Significant after Holm ({sig.sum()})",
+        edgecolor="white",
+        lw=0.6,
+    )
     lim = np.nanmax(np.abs(grid[["IC_IS", "IC_OOS"]].values)) * 1.1
     ax.plot([-lim, lim], [-lim, lim], color="#cccccc", lw=1)
     ax.axhline(0, color="#dddddd", lw=0.8)
@@ -98,8 +134,14 @@ def make_figures(out, grid, ev_is, ev_oos, decay, corr, strategies, mkt, cut, q_
     for x, lab, yy in [(1.96, "t=1.96", 0.95), (3, "t=3 (HLZ 2016)", 0.82)]:
         ax.axvline(x, color=INK2, ls="--", lw=1)
         ax.axvline(-x, color=INK2, ls="--", lw=1)
-        ax.text(x, top_y * yy, " " + lab, fontsize=8, color=INK2,
-                bbox=dict(facecolor="white", edgecolor="none", pad=1))
+        ax.text(
+            x,
+            top_y * yy,
+            " " + lab,
+            fontsize=8,
+            color=INK2,
+            bbox=dict(facecolor="white", edgecolor="none", pad=1),
+        )
     ax.set_title("Newey-West t-statistics across all ideas (in-sample)")
     ax.set_xlabel("t-statistic (clipped at ±12)")
     ax.set_ylabel("Number of ideas")
@@ -122,6 +164,7 @@ def make_figures(out, grid, ev_is, ev_oos, decay, corr, strategies, mkt, cut, q_
 
     # 7. 因子相關性熱圖（發散色：藍-灰-紅）
     from matplotlib.colors import LinearSegmentedColormap
+
     cmap = LinearSegmentedColormap.from_list("div", ["#1a5aa3", "#f0f0f0", "#c43a3b"])
     fig, ax = plt.subplots(figsize=(6.4, 5.4))
     im = ax.imshow(corr.values, cmap=cmap, vmin=-1, vmax=1)
@@ -133,8 +176,15 @@ def make_figures(out, grid, ev_is, ev_oos, decay, corr, strategies, mkt, cut, q_
     for i in range(len(corr)):
         for j in range(len(corr)):
             v = corr.values[i, j]
-            ax.text(j, i, f"{v:.2f}", ha="center", va="center", fontsize=7,
-                    color="white" if abs(v) > 0.6 else INK)
+            ax.text(
+                j,
+                i,
+                f"{v:.2f}",
+                ha="center",
+                va="center",
+                fontsize=7,
+                color="white" if abs(v) > 0.6 else INK,
+            )
     fig.colorbar(im, ax=ax, shrink=0.75)
     ax.set_title("Cross-sectional rank correlation between factors")
     figs["corr"] = _save(fig, out, "corr")
@@ -176,7 +226,11 @@ def make_figures(out, grid, ev_is, ev_oos, decay, corr, strategies, mkt, cut, q_
 
     # 11. 配置方法比較
     fig, ax = plt.subplots(figsize=(9, 3.6))
-    names = {"equal": "Equal weight", "inv_vol": "Inverse volatility", "min_var": "Min-variance (Ledoit-Wolf)"}
+    names = {
+        "equal": "Equal weight",
+        "inv_vol": "Inverse volatility",
+        "min_var": "Min-variance (Ledoit-Wolf)",
+    }
     for i, (k, r) in enumerate(alloc.items()):
         ax.plot((1 + r).cumprod(), color=C[i], label=names[k])
     ax.axvline(cut, color=INK2, lw=1, ls=":")
@@ -197,42 +251,85 @@ def _fmt(df: pd.DataFrame, pct_cols=(), dec=3) -> str:
     return d.to_markdown()
 
 
-def write_markdown(out, log, grid, ev_is, ev_oos, perf, perf_mkt, cost, rb, expo,
-                   yearly, alloc_perf, catalog, figs):
+def write_markdown(
+    out, log, grid, ev_is, ev_oos, perf, perf_mkt, cost, rb, expo, yearly, alloc_perf, catalog, figs
+):
     g = log["grid"]
     d = log["data"]
-    src_note = ("**資料說明：本次為模擬市場資料**（含市場、產業與個股雜訊，並植入微弱的動能/反轉/低波動效應），"
-                "用來驗證研究流程是否能「找回已知訊號、拒絕假訊號」。以真實台股執行請用 "
-                "`python run_research.py --source yfinance`。" if d["source"] == "synthetic"
-                else f"**資料說明：yfinance 台灣上市公司日資料，自訂股票清單（{d['tickers_file']}，"
-                     f"{d['tickers_count']} 檔）。**"
-                     "股票池依指定名單建立，歷史分析可能存在存活者偏差。" if d.get("tickers_file")
-                else "**資料說明：yfinance 台灣50 成分股日資料（還原權值）。** 成分股清單為現行名單，存在倖存者偏差，見「研究限制」。")
-    pc = ["ann_return", "ann_vol", "max_drawdown", "VaR95_daily", "CVaR95_daily", "hit_rate", "avg_turnover"]
-    cols = ["ann_return", "ann_vol", "sharpe", "sortino", "max_drawdown", "calmar", "beta_to_mkt", "avg_turnover"]
+    src_note = (
+        "**資料說明：本次為模擬市場資料**（含市場、產業與個股雜訊，並植入微弱的動能/反轉/低波動效應），"
+        "用來驗證研究流程是否能「找回已知訊號、拒絕假訊號」。以真實台股執行請用 "
+        "`python run_research.py --source yfinance`。"
+        if d["source"] == "synthetic"
+        else f"**資料說明：yfinance 台灣上市公司日資料，自訂股票清單（{d['tickers_file']}，"
+        f"{d['tickers_count']} 檔）。**"
+        "股票池依指定名單建立，歷史分析可能存在存活者偏差。"
+        if d.get("tickers_file")
+        else "**資料說明：yfinance 台灣50 成分股日資料（還原權值）。** 成分股清單為現行名單，存在倖存者偏差，見「研究限制」。"
+    )
+    pc = [
+        "ann_return",
+        "ann_vol",
+        "max_drawdown",
+        "VaR95_daily",
+        "CVaR95_daily",
+        "hit_rate",
+        "avg_turnover",
+    ]
+    cols = [
+        "ann_return",
+        "ann_vol",
+        "sharpe",
+        "sortino",
+        "max_drawdown",
+        "calmar",
+        "beta_to_mkt",
+        "avg_turnover",
+    ]
     main = perf.loc[["combo_ICIR", "combo_equal", "combo_ICIR_longonly"]][cols]
     single = perf.drop(index=["combo_ICIR", "combo_equal", "combo_ICIR_longonly"], level=0)[cols]
-    evc = ["IC_mean", "ICIR_annual", "t_NW", "IC>0_ratio", "LS_ann_ret", "LS_sharpe", "monotonicity", "top_turnover"]
+    evc = [
+        "IC_mean",
+        "ICIR_annual",
+        "t_NW",
+        "IC>0_ratio",
+        "LS_ann_ret",
+        "LS_sharpe",
+        "monotonicity",
+        "top_turnover",
+    ]
     top_ideas = grid.sort_values("t_NW_IS", ascending=False).head(10)[
-        ["family", "IC_IS", "t_NW_IS", "p_holm", "IC_OOS", "t_NW_OOS"]]
-    fam = grid.groupby("family").agg(n=("IC_IS", "size"), mean_IC_IS=("IC_IS", "mean"),
-                                     mean_IC_OOS=("IC_OOS", "mean"), sig_holm=("sig_holm", "sum"))
+        ["family", "IC_IS", "t_NW_IS", "p_holm", "IC_OOS", "t_NW_OOS"]
+    ]
+    fam = grid.groupby("family").agg(
+        n=("IC_IS", "size"),
+        mean_IC_IS=("IC_IS", "mean"),
+        mean_IC_OOS=("IC_OOS", "mean"),
+        sig_holm=("sig_holm", "sum"),
+    )
 
-    names = ", ".join(f"`{s}`" + ("（反向）" if s in log.get("flipped", []) else "")
-                      for s in log["selected"])
+    names = ", ".join(
+        f"`{s}`" + ("（反向）" if s in log.get("flipped", []) else "") for s in log["selected"]
+    )
     if log.get("selection_mode") == "exploratory":
-        sel_line = (f"**沒有任何核心因子通過樣本內篩選規則**（|t|>2、單調性≥0.8）。以下改為**探索模式**："
-                    f"取樣本內 |ICIR| 最高且彼此不高度相關的 {len(log['selected'])} 個因子：{names}。"
-                    f"這些因子未通過顯著性檢定，回測結果只用來觀察，不能當作有效策略的證據。")
+        sel_line = (
+            f"**沒有任何核心因子通過樣本內篩選規則**（|t|>2、單調性≥0.8）。以下改為**探索模式**："
+            f"取樣本內 |ICIR| 最高且彼此不高度相關的 {len(log['selected'])} 個因子：{names}。"
+            f"這些因子未通過顯著性檢定，回測結果只用來觀察，不能當作有效策略的證據。"
+        )
     else:
-        sel_line = (f"依樣本內規則（|t|>2、方向調整後單調性≥0.8、去除相關>0.7 的重複訊號）選出 "
-                    f"**{len(log['selected'])}** 個因子：{names}。IC 顯著為負的因子反向使用。")
+        sel_line = (
+            f"依樣本內規則（|t|>2、方向調整後單調性≥0.8、去除相關>0.7 的重複訊號）選出 "
+            f"**{len(log['selected'])}** 個因子：{names}。IC 顯著為負的因子反向使用。"
+        )
 
     if alloc_perf.empty:
         alloc_table = "**未執行組合配置：沒有因子通過樣本內篩選。**"
     else:
-        alloc_table = _fmt(alloc_perf[['ann_return', 'ann_vol', 'sharpe', 'max_drawdown']],
-                           pct_cols=['ann_return', 'ann_vol', 'max_drawdown'])
+        alloc_table = _fmt(
+            alloc_perf[["ann_return", "ann_vol", "sharpe", "max_drawdown"]],
+            pct_cols=["ann_return", "ann_vol", "max_drawdown"],
+        )
 
     md = f"""# 橫斷面股票因子研究報告
 ### Cross-Sectional Equity Factor Research — 獨立研究專案
@@ -241,25 +338,25 @@ def write_markdown(out, log, grid, ev_is, ev_oos, perf, perf_mkt, cost, rb, expo
 
 | 項目 | 設定 |
 |---|---|
-| 樣本期間 | {d['start']} ～ {d['end']}（{d['n_days']} 交易日） |
-| 股票數 | {d['n_stocks']}（平均可投資池 {d['avg_universe']:.0f} 檔） |
-| 樣本內 / 樣本外 | 前 70% ／ 後 30%（樣本外起始 {log['split']['oos_start']}） |
+| 樣本期間 | {d["start"]} ～ {d["end"]}（{d["n_days"]} 交易日） |
+| 股票數 | {d["n_stocks"]}（平均可投資池 {d["avg_universe"]:.0f} 檔） |
+| 樣本內 / 樣本外 | 前 70% ／ 後 30%（樣本外起始 {log["split"]["oos_start"]}） |
 | 預測期 / 換倉 | 5 個交易日（每週） |
 | 交易假設 | 訊號延遲 1 日成交、單邊成本 20 bps |
-| 執行時間 | {log['runtime_sec']} 秒 |
+| 執行時間 | {log["runtime_sec"]} 秒 |
 
 ---
 
 ## 1. 摘要 Executive summary
 
-- 系統化測試 **{g['n_ideas']} 個因子構想**（{grid['family'].nunique()} 個家族 × 參數網格）。原始 p<5% 有 **{g['sig_raw_5pct']}** 個，經 Holm 多重檢定修正後剩 **{g['sig_holm']}** 個，達 Harvey-Liu-Zhu 建議 t>3 門檻者 **{g['pass_t3']}** 個。
-- 樣本內與樣本外 IC 的方向一致率 **{g['sign_consistency_IS_OOS']:.0%}**，兩者相關係數 **{g['corr_IC_IS_OOS']:.2f}**。
+- 系統化測試 **{g["n_ideas"]} 個因子構想**（{grid["family"].nunique()} 個家族 × 參數網格）。原始 p<5% 有 **{g["sig_raw_5pct"]}** 個，經 Holm 多重檢定修正後剩 **{g["sig_holm"]}** 個，達 Harvey-Liu-Zhu 建議 t>3 門檻者 **{g["pass_t3"]}** 個。
+- 樣本內與樣本外 IC 的方向一致率 **{g["sign_consistency_IS_OOS"]:.0%}**，兩者相關係數 **{g["corr_IC_IS_OOS"]:.2f}**。
 - {sel_line}
-- ICIR 加權多空組合 **樣本外** 年化報酬 {perf.loc[('combo_ICIR','OOS'),'ann_return']:.1%}、Sharpe {perf.loc[('combo_ICIR','OOS'),'sharpe']:.2f}、最大回撤 {perf.loc[('combo_ICIR','OOS'),'max_drawdown']:.1%}（已扣成本）；對市場 beta {perf.loc[('combo_ICIR','OOS'),'beta_to_mkt']:.2f}。
-- 考慮了 {g['n_ideas']} 次試驗後的 Deflated Sharpe 機率：**{log['deflated_sharpe_prob']:.2f}**。
+- ICIR 加權多空組合 **樣本外** 年化報酬 {perf.loc[("combo_ICIR", "OOS"), "ann_return"]:.1%}、Sharpe {perf.loc[("combo_ICIR", "OOS"), "sharpe"]:.2f}、最大回撤 {perf.loc[("combo_ICIR", "OOS"), "max_drawdown"]:.1%}（已扣成本）；對市場 beta {perf.loc[("combo_ICIR", "OOS"), "beta_to_mkt"]:.2f}。
+- 考慮了 {g["n_ideas"]} 次試驗後的 Deflated Sharpe 機率：**{log["deflated_sharpe_prob"]:.2f}**。
 
-![equity]({figs['equity']})
-![drawdown]({figs['drawdown']})
+![equity]({figs["equity"]})
+![drawdown]({figs["drawdown"]})
 
 ---
 
@@ -274,16 +371,16 @@ def write_markdown(out, log, grid, ev_is, ev_oos, perf, perf_mkt, cost, rb, expo
 每一步都只使用「當下以前」的資料：股票池、前處理、合成權重（滾動 ICIR，額外延遲 horizon+1 天）、配置權重（滾動 252 天估計，次日生效）。
 
 ### 因子目錄（每個因子都附經濟假說）
-{catalog.set_index('factor').to_markdown()}
+{catalog.set_index("factor").to_markdown()}
 
 ---
 
 ## 3. 構想網格與多重檢定 Idea grid & multiple testing
 
-{fam.to_markdown(floatfmt='.4f')}
+{fam.to_markdown(floatfmt=".4f")}
 
-![tstat]({figs['tstat']})
-![grid]({figs['grid']})
+![tstat]({figs["tstat"]})
+![grid]({figs["grid"]})
 
 **樣本內 t 值最高的 10 個構想**
 {_fmt(top_ideas, dec=4)}
@@ -295,14 +392,14 @@ def write_markdown(out, log, grid, ev_is, ev_oos, perf, perf_mkt, cost, rb, expo
 ## 4. 單因子評估 Single-factor evaluation
 
 **樣本內**
-{_fmt(ev_is[evc], pct_cols=['LS_ann_ret', 'IC>0_ratio', 'top_turnover'])}
+{_fmt(ev_is[evc], pct_cols=["LS_ann_ret", "IC>0_ratio", "top_turnover"])}
 
 **樣本外**
-{_fmt(ev_oos[evc], pct_cols=['LS_ann_ret', 'IC>0_ratio', 'top_turnover'])}
+{_fmt(ev_oos[evc], pct_cols=["LS_ann_ret", "IC>0_ratio", "top_turnover"])}
 
-![icir]({figs['icir']})
-![decay]({figs['decay']})
-![corr]({figs['corr']})
+![icir]({figs["icir"]})
+![decay]({figs["decay"]})
+![corr]({figs["corr"]})
 
 ---
 
@@ -310,10 +407,10 @@ def write_markdown(out, log, grid, ev_is, ev_oos, perf, perf_mkt, cost, rb, expo
 
 {_fmt(main, pct_cols=pc)}
 
-市場（等權）基準：樣本內年化 {perf_mkt['IS']['ann_return']:.1%}、Sharpe {perf_mkt['IS']['sharpe']:.2f}；樣本外年化 {perf_mkt['OOS']['ann_return']:.1%}、Sharpe {perf_mkt['OOS']['sharpe']:.2f}。
+市場（等權）基準：樣本內年化 {perf_mkt["IS"]["ann_return"]:.1%}、Sharpe {perf_mkt["IS"]["sharpe"]:.2f}；樣本外年化 {perf_mkt["OOS"]["ann_return"]:.1%}、Sharpe {perf_mkt["OOS"]["sharpe"]:.2f}。
 
-![quantiles]({figs['quantiles']})
-![ic_ts]({figs['ic_ts']})
+![quantiles]({figs["quantiles"]})
+![ic_ts]({figs["ic_ts"]})
 
 **單因子多空策略**
 {_fmt(single, pct_cols=pc)}
@@ -323,12 +420,12 @@ def write_markdown(out, log, grid, ev_is, ev_oos, perf, perf_mkt, cost, rb, expo
 ## 6. 風險與穩健性 Risk & robustness
 
 **成本敏感度（樣本外）**
-{_fmt(cost[['ann_return', 'sharpe', 'max_drawdown']], pct_cols=['ann_return', 'max_drawdown'])}
+{_fmt(cost[["ann_return", "sharpe", "max_drawdown"]], pct_cols=["ann_return", "max_drawdown"])}
 
-![cost]({figs['cost']})
+![cost]({figs["cost"]})
 
 **換倉頻率敏感度（樣本外，20 bps）**
-{_fmt(rb[['ann_return', 'sharpe', 'max_drawdown']], pct_cols=['ann_return', 'max_drawdown'])}
+{_fmt(rb[["ann_return", "sharpe", "max_drawdown"]], pct_cols=["ann_return", "max_drawdown"])}
 
 **風格曝險（投組權重 × 標準化特徵；接近 0 = 中性）**
 {_fmt(expo)}
@@ -342,7 +439,7 @@ def write_markdown(out, log, grid, ev_is, ev_oos, perf, perf_mkt, cost, rb, expo
 
 {alloc_table}
 
-![alloc]({figs['alloc']})
+![alloc]({figs["alloc"]})
 
 ---
 

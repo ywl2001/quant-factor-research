@@ -4,6 +4,7 @@
 用「因子家族 × 參數」系統化產生 100+ 個研究構想，並以同一套標準評估。
 重點不在找到最好的那一個，而在示範：大量測試後如何用多重檢定避免被運氣騙。
 """
+
 from __future__ import annotations
 
 import itertools
@@ -30,7 +31,9 @@ def _max(p, L):
 
 
 def _vpc(p, L):
-    return -p.returns.rolling(L, min_periods=int(L * 0.7)).corr(p.volume.pct_change(fill_method=None))
+    return -p.returns.rolling(L, min_periods=int(L * 0.7)).corr(
+        p.volume.pct_change(fill_method=None)
+    )
 
 
 def _illiq(p, L):
@@ -40,9 +43,10 @@ def _illiq(p, L):
 
 def _tshock(p, short_window, long_window):
     v = np.log(p.volume.replace(0, np.nan))
-    return v.rolling(short_window).mean() - v.rolling(
-        long_window, min_periods=int(long_window * 0.7)
-    ).mean()
+    return (
+        v.rolling(short_window).mean()
+        - v.rolling(long_window, min_periods=int(long_window * 0.7)).mean()
+    )
 
 
 def _ma_gap(p, L):
@@ -87,9 +91,7 @@ def generate_ideas(p: Panel):
         yield f"vpc_L{L}", "量價", {"L": L}, _vpc(p, L)
     for L in [5, 10, 21, 63, 126]:
         yield f"illiq_L{L}", "流動性", {"L": L}, _illiq(p, L)
-    for short_window, long_window in itertools.product(
-        [1, 2, 3, 5, 10, 21], [42, 63, 126, 252]
-    ):
+    for short_window, long_window in itertools.product([1, 2, 3, 5, 10, 21], [42, 63, 126, 252]):
         yield (
             f"tshock_s{short_window}_l{long_window}",
             "量價",

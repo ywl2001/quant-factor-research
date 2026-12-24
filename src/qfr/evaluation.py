@@ -6,6 +6,7 @@
 2. 預測力能撐多久？ → IC 衰減 (decay)
 3. 能不能賺錢？     → 分位數組合報酬、單調性、多空價差、換手率
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -21,8 +22,9 @@ def forward_returns(close: pd.DataFrame, horizon: int = 5, delay: int = 1) -> pd
     return close.shift(-(delay + horizon)) / close.shift(-delay) - 1
 
 
-def daily_ic(factor: pd.DataFrame, fwd: pd.DataFrame, method: str = "spearman",
-             min_obs: int = 20) -> pd.Series:
+def daily_ic(
+    factor: pd.DataFrame, fwd: pd.DataFrame, method: str = "spearman", min_obs: int = 20
+) -> pd.Series:
     """逐日橫斷面相關係數。spearman = Rank IC（較穩健，業界主流）"""
     f, r = factor.align(fwd, join="inner")
     if method == "spearman":
@@ -31,7 +33,7 @@ def daily_ic(factor: pd.DataFrame, fwd: pd.DataFrame, method: str = "spearman",
     f, r = f.where(valid), r.where(valid)
     fc = f.sub(f.mean(axis=1), axis=0)
     rc = r.sub(r.mean(axis=1), axis=0)
-    ic = (fc * rc).sum(axis=1) / np.sqrt((fc ** 2).sum(axis=1) * (rc ** 2).sum(axis=1))
+    ic = (fc * rc).sum(axis=1) / np.sqrt((fc**2).sum(axis=1) * (rc**2).sum(axis=1))
     return ic.where(valid.sum(axis=1) >= min_obs).dropna()
 
 
@@ -66,15 +68,18 @@ def ic_summary(ic: pd.Series, horizon: int = 5) -> dict:
     }
 
 
-def ic_decay(factor: pd.DataFrame, close: pd.DataFrame,
-             horizons=(1, 2, 5, 10, 21, 42, 63)) -> pd.Series:
+def ic_decay(
+    factor: pd.DataFrame, close: pd.DataFrame, horizons=(1, 2, 5, 10, 21, 42, 63)
+) -> pd.Series:
     """不同持有期的平均 Rank IC → 決定換倉頻率"""
-    return pd.Series({h: daily_ic(factor, forward_returns(close, h)).mean() for h in horizons},
-                     name="RankIC")
+    return pd.Series(
+        {h: daily_ic(factor, forward_returns(close, h)).mean() for h in horizons}, name="RankIC"
+    )
 
 
-def quantile_returns(factor: pd.DataFrame, close: pd.DataFrame, n_q: int = 5,
-                     horizon: int = 5) -> pd.DataFrame:
+def quantile_returns(
+    factor: pd.DataFrame, close: pd.DataFrame, n_q: int = 5, horizon: int = 5
+) -> pd.DataFrame:
     """
     每 horizon 天依因子分成 n_q 組，計算各組下一期的等權報酬（非重疊）。
     好因子應呈現 Q1 < Q2 < … < Q5 的「單調性」。
@@ -103,9 +108,7 @@ def monotonicity(qret: pd.DataFrame) -> float:
     return stats.spearmanr(np.arange(len(m)), m.values).correlation
 
 
-def meets_threshold_with_float_tolerance(
-    values: pd.Series, threshold: float
-) -> pd.Series:
+def meets_threshold_with_float_tolerance(values: pd.Series, threshold: float) -> pd.Series:
     """Include the immediately adjacent float below a threshold."""
     return values.ge(np.nextafter(threshold, -np.inf))
 
@@ -131,19 +134,20 @@ def factor_autocorr(factor: pd.DataFrame, lag: int = 5) -> float:
     return daily_ic(r, r.shift(-lag), method="pearson").mean()
 
 
-def evaluate_factor(name: str, factor: pd.DataFrame, close: pd.DataFrame,
-                    horizon: int = 5) -> dict:
+def evaluate_factor(name: str, factor: pd.DataFrame, close: pd.DataFrame, horizon: int = 5) -> dict:
     fwd = forward_returns(close, horizon)
     ic = daily_ic(factor, fwd)
     q = quantile_returns(factor, close, horizon=horizon)
     periods = 252 / horizon
     ls = q["LS"].dropna()
     res = {"factor": name, **ic_summary(ic, horizon)}
-    res.update({
-        "LS_ann_ret": ls.mean() * periods,
-        "LS_sharpe": ls.mean() / ls.std() * np.sqrt(periods),
-        "monotonicity": monotonicity(q),
-        "top_turnover": factor_turnover(factor, horizon=horizon),
-        "autocorr": factor_autocorr(factor, horizon),
-    })
+    res.update(
+        {
+            "LS_ann_ret": ls.mean() * periods,
+            "LS_sharpe": ls.mean() / ls.std() * np.sqrt(periods),
+            "monotonicity": monotonicity(q),
+            "top_turnover": factor_turnover(factor, horizon=horizon),
+            "autocorr": factor_autocorr(factor, horizon),
+        }
+    )
     return res

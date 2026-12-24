@@ -1,7 +1,11 @@
 data/
 .venv/
-output_tw50/
+output/*
+!output/synthetic/
+!output/tw50/
+!output/tw200/
 __pycache__/
 *.pyc
 .pytest_cache/
+.ruff_cache/
 .claude/settings.json

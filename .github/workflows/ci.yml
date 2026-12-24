@@ -29,23 +29,29 @@ jobs:
           python -m pip install ruff==0.17.6
 
       - name: Lint with Ruff
-        run: ruff check run_research.py src tests
+        run: ruff check .
+
+      - name: Check formatting with Ruff
+        run: ruff format --check .
+
+      - name: Check generated architecture diagram
+        run: python scripts/render_architecture_svg.py --check
 
       - name: Run unit tests
         run: python -m pytest -q
 
       - name: Run synthetic research smoke test
         run: |
-          python run_research.py --source synthetic --out output_ci
-          test -s output_ci/REPORT.md
-          test -s output_ci/summary.json
+          python run_research.py --source synthetic --out output/ci
+          test -s output/ci/REPORT.md
+          test -s output/ci/summary.json
 
       - name: Upload research report and figures
         uses: actions/upload-artifact@v4
         with:
           name: synthetic-research-report
           path: |
-            output_ci/REPORT.md
-            output_ci/summary.json
-            output_ci/*.png
+            output/ci/REPORT.md
+            output/ci/summary.json
+            output/ci/*.png
           if-no-files-found: error

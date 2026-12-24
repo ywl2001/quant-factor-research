@@ -2,6 +2,7 @@
 單元測試：確保研究流程「誠實」
 python -m pytest -q
 """
+
 import os
 import sys
 
@@ -9,7 +10,10 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-from qfr import backtest as bt, data, evaluation as ev, factors, preprocess, validation as val  # noqa: E402
+from qfr import backtest as bt
+from qfr import data, factors, preprocess
+from qfr import evaluation as ev
+from qfr import validation as val
 
 
 def small_panel():
@@ -22,11 +26,11 @@ def test_no_lookahead_in_factors():
     t = 400
     base = factors.compute_all(p)
     p2 = data.Panel(p.close.copy(), p.volume.copy(), p.high, p.low, p.sector)
-    p2.close.iloc[t + 1:] *= 1.5
-    p2.volume.iloc[t + 1:] *= 3
+    p2.close.iloc[t + 1 :] *= 1.5
+    p2.volume.iloc[t + 1 :] *= 3
     after = factors.compute_all(p2)
     for k in base:
-        a, b = base[k].iloc[:t + 1], after[k].iloc[:t + 1]
+        a, b = base[k].iloc[: t + 1], after[k].iloc[: t + 1]
         assert np.allclose(a.fillna(0).values, b.fillna(0).values), k
 
 
@@ -42,7 +46,7 @@ def test_random_signal_has_no_edge():
 def test_perfect_foresight_is_caught_by_delay():
     """用『未來報酬』當訊號：延遲 0 天會暴利，延遲 1 天後（真實可交易）優勢大幅縮小"""
     p = small_panel()
-    cheat = p.close.shift(-1) / p.close - 1           # t→t+1 報酬
+    cheat = p.close.shift(-1) / p.close - 1  # t→t+1 報酬
     r0 = bt.run_backtest(cheat, p.close, rebalance=1, delay=0, cost_bps=0).returns
     r1 = bt.run_backtest(cheat, p.close, rebalance=1, delay=1, cost_bps=0).returns
     assert r0.mean() > 10 * abs(r1.mean())
@@ -81,5 +85,8 @@ def test_monotonicity_threshold_tolerates_only_float_roundoff():
     values = pd.Series([0.7999999999999999, 0.8 - 1e-8, 0.8, np.nan])
 
     assert ev.meets_threshold_with_float_tolerance(values, 0.8).tolist() == [
-        True, False, True, False
+        True,
+        False,
+        True,
+        False,
     ]

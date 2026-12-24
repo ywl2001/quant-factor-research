@@ -8,9 +8,10 @@ import json
 import textwrap
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
-DIAGRAM_PATH = ROOT / ".github" / "extensions" / "quant-factor-research-architecture" / "diagram.json"
+DIAGRAM_PATH = (
+    ROOT / ".github" / "extensions" / "quant-factor-research-architecture" / "diagram.json"
+)
 DATA_PATH = ROOT / "docs" / "diagram.json"
 SVG_PATH = ROOT / "docs" / "architecture" / "quant-factor-research-architecture.svg"
 WIDTH = 1000
@@ -35,18 +36,18 @@ def render_svg(diagram: dict) -> str:
         f'<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="title description">',
         f'  <title id="title">{escape(diagram["projectName"])}</title>',
         f'  <desc id="description">{escape(diagram["summary"])}</desc>',
-        '  <defs>',
+        "  <defs>",
         '    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">',
         '      <path d="M0,0 L8,4 L0,8 z" fill="#91a6bf"/>',
-        '    </marker>',
-        '  </defs>',
+        "    </marker>",
+        "  </defs>",
         '  <rect width="100%" height="100%" rx="18" fill="#f3f6fb"/>',
         '  <text x="30" y="52" fill="#17263c" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="26" font-weight="700">',
-        f'    {escape(diagram["projectName"])}',
-        '  </text>',
+        f"    {escape(diagram['projectName'])}",
+        "  </text>",
         '  <text x="30" y="80" fill="#52647e" font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="14">',
-        f'    {escape(diagram["summary"])}',
-        '  </text>',
+        f"    {escape(diagram['summary'])}",
+        "  </text>",
     ]
 
     for edge in diagram["edges"]:
@@ -74,7 +75,9 @@ def render_svg(diagram: dict) -> str:
                 f'    <path d="M{x + 3:.1f},{y + 14:.1f} v{NODE_HEIGHT - 28} a5,5 0 0 0 5,5 h0" stroke="#3978c5" stroke-width="5" fill="none"/>',
             ]
         )
-        title_lines = textwrap.wrap(node["title"], width=11, break_long_words=True) or [node["title"]]
+        title_lines = textwrap.wrap(node["title"], width=11, break_long_words=True) or [
+            node["title"]
+        ]
         title_lines = title_lines[:2]
         first_y = cy - 5 if len(title_lines) == 1 else cy - 13
         parts.append(
@@ -86,10 +89,10 @@ def render_svg(diagram: dict) -> str:
             parts.append(f'      <tspan x="{cx:.1f}" dy="{dy}">{escape(line)}</tspan>')
         parts.extend(
             [
-                '    </text>',
+                "    </text>",
                 f'    <text x="{cx:.1f}" y="{cy + 25:.1f}" text-anchor="middle" fill="#667992" '
                 f'font-family="Segoe UI, Microsoft JhengHei, sans-serif" font-size="12">{escape(node["group"])}</text>',
-                '  </g>',
+                "  </g>",
             ]
         )
 
@@ -122,7 +125,9 @@ def main() -> int:
                 print(f"Generated file is missing: {path.relative_to(ROOT)}")
                 return 1
             if path.read_text(encoding="utf-8") != expected:
-                print(f"{path.relative_to(ROOT)} is out of date; run python scripts/render_architecture_svg.py")
+                print(
+                    f"{path.relative_to(ROOT)} is out of date; run python scripts/render_architecture_svg.py"
+                )
                 return 1
         print("GitHub Pages diagram data and architecture SVG match diagram.json.")
         return 0

@@ -12,6 +12,7 @@
 - Amihud (2002) 非流動性
 - Bali, Cakici & Whitelaw (2011) MAX 彩券效應
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -24,10 +25,12 @@ FACTOR_REGISTRY: dict[str, callable] = {}
 
 def register(name: str, family: str, hypothesis: str):
     """把因子登記進研究目錄，附上「經濟假說」——面試時最常被問的就是這個"""
+
     def deco(fn):
         fn.family, fn.hypothesis = family, hypothesis
         FACTOR_REGISTRY[name] = fn
         return fn
+
     return deco
 
 
@@ -75,7 +78,7 @@ def max_21d(p: Panel) -> pd.DataFrame:
 
 @register("amihud_illiq", "流動性", "非流動性溢酬：流動性差的股票需要更高報酬補償")
 def amihud_illiq(p: Panel) -> pd.DataFrame:
-    illiq = (p.returns.abs() / p.dollar_volume.replace(0, np.nan))
+    illiq = p.returns.abs() / p.dollar_volume.replace(0, np.nan)
     return np.log(illiq.rolling(21, min_periods=15).mean() + 1e-12)
 
 

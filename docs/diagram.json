@@ -12,7 +12,7 @@
       "lesson": {
         "input": "執行指令的選項，例如 --source、--start、--top-n 和 --out。",
         "process": "Python 的 main() 依順序呼叫 qfr 各模組；共用預測期 5 天、單邊成本 20 bps。",
-        "output": "研究用 Panel 交給下游，並在 output/ 建 CSV、summary.json、圖表和報告。",
+        "output": "研究用 Panel 交給下游，並在輸出目錄（如 output/synthetic/）建 CSV、summary.json、圖表和報告。",
         "meaning": "選項決定用模擬或真實股價、研究期間、股票數量和儲存位置。",
         "next": "先呼叫 qfr.data 載入資料；接著把同一批資料傳給因子、構想、回測和報告程式。",
         "insight": "這是流程總開關。換資料來源或期間，後面看到的數字也可能跟著改變。"
@@ -76,7 +76,7 @@
       "lesson": {
         "input": "Panel、每日可投資股票 mask，以及 5 日未來報酬。",
         "process": "ideas.generate_ideas() 產生約 100 個設定；算 Rank IC、Newey–West t 值，再用 Holm、BH 多重檢定修正。使用 pandas、NumPy 和 SciPy。",
-        "output": "output/idea_grid.csv，含各構想樣本內外 IC、t 值和修正後顯著結果。",
+        "output": "輸出目錄的 idea_grid.csv，含各構想樣本內外 IC、t 值和修正後顯著結果。",
         "meaning": "IC 是分數排序和未來報酬排序有多一致；t 值看證據強弱；修正是避免試太多次就容易撞中。",
         "next": "構想表不直接挑核心因子；其試驗數和 ICIR 分散度供 Deflated Sharpe 計算，結果交給報告呈現。",
         "insight": "修正後仍有訊號、且樣本外方向相同，比只挑樣本內最高分更值得留意；仍不是獲利保證。"
@@ -108,7 +108,7 @@
       "lesson": {
         "input": "selected 因子的 proc 分數、股價、5 日預測期，以及歷史 IC。",
         "process": "combine_equal() 平均分數；combine_ic_weighted() 用過去 252 日 ICIR 配權重，延後到資訊可用後才生效。",
-        "output": "combo_equal、combo_ICIR 綜合分數，以及 output/combo_weights.csv 權重表。",
+        "output": "combo_equal、combo_ICIR 綜合分數，以及輸出目錄的 combo_weights.csv 權重表。",
         "meaning": "綜合分數像把多位同學的投票合併；權重較大的因子，對最後排名影響較多。",
         "next": "preprocess.zscore() 整理分數，再交給 backtest.run_backtest() 轉成股票持倉；權重也會進報告。",
         "insight": "等權和 ICIR 加權結果差異很大時，代表選用的合併方法會影響結論，值得比較。"
@@ -172,7 +172,7 @@
       "lesson": {
         "input": "因子評估、構想網格、策略報酬、風險、成本測試和配置結果。",
         "process": "make_figures() 用 Matplotlib 畫圖；write_markdown() 整理表格與說明；run_research.py 寫 summary.json。",
-        "output": "output/REPORT.md、summary.json、研究 CSV 和 11 張 PNG 圖。",
+        "output": "輸出目錄的 REPORT.md、summary.json、研究 CSV 和 11 張 PNG 圖。",
         "meaning": "報告把原始分數轉成可比較的證據；樣本外是保留檢查，探索模式代表還沒找到通過嚴格篩選的因子。",
         "next": "人讀報告和圖表，檢查樣本內外、成本、回撤和限制，再決定要不要做更多研究。",
         "insight": "把多種檢查放一起看，比盯著單一高報酬數字更能避免誤會；這是研究結果，不是投資保證。"

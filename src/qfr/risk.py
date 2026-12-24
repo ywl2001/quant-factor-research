@@ -3,6 +3,7 @@
 ---------------------
 績效指標、尾部風險、市場曝險、因子相關性、滾動穩定度。
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -60,10 +61,11 @@ def yearly_returns(r: pd.Series) -> pd.Series:
 def factor_correlation(factors: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """因子間平均橫斷面 Rank 相關 → 判斷是否只是同一個訊號換個包裝"""
     from .evaluation import daily_ic
+
     names = list(factors)
     m = pd.DataFrame(np.eye(len(names)), names, names)
     for i, a in enumerate(names):
-        for b in names[i + 1:]:
+        for b in names[i + 1 :]:
             c = daily_ic(factors[a], factors[b]).mean()
             m.loc[a, b] = m.loc[b, a] = c
     return m
