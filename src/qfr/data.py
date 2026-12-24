@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 from dataclasses import dataclass
 
@@ -92,20 +93,43 @@ class Panel:
 
 
 # ---------------------------------------------------------------- yfinance
+def read_tickers(path: str) -> list[str]:
+    """讀取股票清單：每行一個代碼，忽略空白行與 # 註解"""
+    with open(path, encoding="utf-8") as fh:
+        return [t.strip() for t in fh if t.strip() and not t.strip().startswith("#")]
+
+
+def _cache_path(tickers, start, end, cache_dir) -> str:
+    """檔名含清單雜湊，避免檔數相同但內容不同的清單共用快取"""
+    digest = hashlib.sha256(",".join(sorted(tickers)).encode()).hexdigest()[:8]
+    return os.path.join(cache_dir, f"yf_{len(tickers)}_{digest}_{start}_{end}.pkl")
+
+
+def _read_cache(tickers, start, end, cache_dir) -> pd.DataFrame | None:
+    path = _cache_path(tickers, start, end, cache_dir)
+    if os.path.exists(path):
+        return pd.read_pickle(path)
+    # 舊版檔名只含檔數：確認股票代碼完全相同才沿用
+    legacy = os.path.join(cache_dir, f"yf_{len(tickers)}_{start}_{end}.pkl")
+    if os.path.exists(legacy):
+        raw = pd.read_pickle(legacy)
+        if set(raw["Close"].columns) == set(tickers):
+            return raw
+    return None
+
+
 def load_yfinance(tickers=None, start="2015-01-01", end=None, cache_dir="data") -> Panel:
     """下載真實資料並快取成 pickle（第二次執行就不必重抓）"""
     import yfinance as yf  # 延遲匯入：模擬模式不需要安裝
 
     tickers = tickers or TW50
     os.makedirs(cache_dir, exist_ok=True)
-    cache = os.path.join(cache_dir, f"yf_{len(tickers)}_{start}_{end}.pkl")
-    if os.path.exists(cache):
-        raw = pd.read_pickle(cache)
-    else:
+    raw = _read_cache(tickers, start, end, cache_dir)
+    if raw is None:
         raw = yf.download(
             tickers, start=start, end=end, auto_adjust=True, progress=False, group_by="column"
         )
-        raw.to_pickle(cache)
+        raw.to_pickle(_cache_path(tickers, start, end, cache_dir))
 
     close = raw["Close"].dropna(how="all", axis=1)
     keep = close.columns

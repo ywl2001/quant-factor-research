@@ -22,7 +22,7 @@
 pip install -r requirements.txt
 python run_research.py                     # 模擬市場：約 25 秒，驗證流程
 python run_research.py --source yfinance   # 台灣50 真實資料（需網路）
-python -m pytest -q                        # 8 個單元測試
+python -m pytest -q                        # 單元測試
 ```
 
 進階選項：
@@ -177,6 +177,22 @@ flowchart LR
 
 > ⚠️ 模擬市場的訊號是刻意植入的，數字只用來證明流程能正確運作，**不代表真實市場可獲得的報酬**。真實資料結果請見 `output/tw50/REPORT.md` 與 `output/tw200/REPORT.md`。
 
+## AI skill：用對話測試因子
+
+`.claude/skills/factor-research/` 把這個框架包成 AI skill。在 Claude Code 開啟本專案後，直接描述想法即可，例如「幫我測試 20 日量價背離因子」；也可以輸入 `/factor-research`。Skill 會寫出因子、檢查前視偏差、分開評估樣本內外，再說明結果與限制。
+
+不透過 AI 也能直接執行測試工具：
+
+```bash
+python .claude/skills/factor-research/scripts/test_factor.py .claude/skills/factor-research/examples/reversal_10d.py
+```
+
+要在其他地方使用，可打包成內含框架程式的 zip：
+
+```bash
+python scripts/package_skill.py            # 產生 dist/factor-research.zip
+```
+
 ## 專案結構
 
 ```
@@ -194,7 +210,8 @@ quant-factor-research/
 │   ├── validation.py        # 多重檢定、Deflated Sharpe
 │   └── report.py            # 圖表與報告
 ├── tests/test_core.py       # 前視偏差、隨機訊號、成本、中性化等測試
-├── scripts/                 # 產生架構圖 SVG 與 Pages 資料
+├── .claude/skills/          # AI skill：factor-research
+├── scripts/                 # 產生架構圖、打包 skill
 ├── docs/                    # GitHub Pages 互動架構圖
 ├── tickers_tw.txt           # 台灣上市公司市值前 200 名清單
 └── output/                  # 報告、圖表、CSV

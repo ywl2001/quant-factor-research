@@ -1,4 +1,5 @@
 data/
+dist/
 .venv/
 output/*
 !output/synthetic/

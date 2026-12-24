@@ -49,8 +49,7 @@ def main(args):
     if args.source == "yfinance":
         tickers = None
         if args.tickers_file:
-            with open(args.tickers_file, encoding="utf-8") as fh:
-                tickers = [t.strip() for t in fh if t.strip() and not t.strip().startswith("#")]
+            tickers = data.read_tickers(args.tickers_file)
         p = data.load_yfinance(tickers=tickers, start=args.start)
     else:
         p = data.make_synthetic(n_stocks=args.n_synth, seed=args.seed)
