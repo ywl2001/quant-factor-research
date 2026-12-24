@@ -75,6 +75,12 @@ def return_correlation(series: dict[str, pd.Series]) -> pd.DataFrame:
     return pd.DataFrame(series).corr()
 
 
+def size_exposure(dollar_volume: pd.DataFrame, window: int = 60) -> pd.DataFrame:
+    """規模代理：平均成交金額取對數。成交金額為 0 視為缺值，避免 log(0) 讓整天的曝險失效。"""
+    traded = dollar_volume.where(dollar_volume > 0)
+    return np.log(traded.rolling(window, min_periods=window // 2).mean())
+
+
 def exposure_report(weights: pd.DataFrame, exposures: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """投組對各風格（beta、規模、波動）的平均曝險，接近 0 表示中性"""
     rows = {}

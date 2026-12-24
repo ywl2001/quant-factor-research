@@ -53,5 +53,5 @@ jobs:
           path: |
             output/ci/REPORT.md
             output/ci/summary.json
-            output/ci/*.png
+            output/ci/figures/*.png
           if-no-files-found: error

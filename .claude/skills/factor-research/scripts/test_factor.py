@@ -110,7 +110,15 @@ def evaluate(fn, p: data.Panel, trials: int = 1, top_n: int | None = None) -> di
         corr[name] = ev.daily_ic(f[before], g[before]).mean()
     corr = pd.Series(corr).dropna().sort_values(key=abs, ascending=False)
 
-    keys = ["IC_mean", "ICIR_annual", "t_NW", "monotonicity", "LS_sharpe", "top_turnover"]
+    keys = [
+        "IC_mean",
+        "ICIR_annual",
+        "t_NW",
+        "monotonicity",
+        "LS_ann_ret",
+        "LS_sharpe",
+        "top_turnover",
+    ]
     result |= {
         "split_date": str(cut.date()),
         "flipped": sign < 0,
@@ -144,6 +152,7 @@ def evaluate(fn, p: data.Panel, trials: int = 1, top_n: int | None = None) -> di
         "IS_t_above_2": bool(s_is["t_NW"] > 2),
         "IS_significant_after_trials": bool(p_adj < 0.05),
         "IS_monotonicity_0.8": bool(ev.meets_threshold_with_float_tolerance(mono, 0.8).iloc[0]),
+        "IS_long_short_same_direction": bool(s_is["LS_ann_ret"] > 0),
         "not_redundant_corr_below_0.7": bool(corr.abs().max() < 0.7),
         "OOS_same_direction": bool(s_oos["IC_mean"] > 0),
         "OOS_positive_after_cost": bool(oos_by_cost[str(COST_BPS)] > 0),

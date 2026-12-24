@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/extensions/quant-factor-research-architecture/diagram.json"
       - "docs/**"
       - "scripts/render_architecture_svg.py"
       - ".github/workflows/deploy-pages.yml"

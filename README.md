@@ -3,7 +3,9 @@
 > 一個從資料、因子、統計檢定、回測、風險到組合配置的**完整、可重現**量化研究框架。
 > 純 Python（pandas / numpy / scipy），不依賴任何量化平台。
 
-![各因子樣本內與樣本外 ICIR（市值前 200）](output/tw200/fig_icir.png)
+**本文結果來自台灣50真實資料，完整報告見 [report/REPORT.md](report/REPORT.md)。**
+
+![台灣50：扣除成本後的累積報酬](report/figures/fig_equity.png)
 
 ## 這個專案證明什麼
 
@@ -28,8 +30,8 @@ python -m pytest -q                        # 單元測試
 進階選項：
 
 ```bash
-python run_research.py --source yfinance --tickers-file tickers_tw.txt --out output/tw200
-python run_research.py --source yfinance --tickers-file tickers_tw.txt --top-n 200 --out output/liquid200
+python run_research.py --source yfinance --tickers-file config/tickers_tw.txt --out output/tw200
+python run_research.py --source yfinance --tickers-file config/tickers_tw.txt --top-n 200 --out output/liquid200
 python run_research.py --n-synth 50 --out output/synth50
 ```
 
@@ -41,28 +43,23 @@ python run_research.py --n-synth 50 --out output/synth50
 2454.TW
 ```
 
-`tickers_tw.txt` 是本專案依證交所公開資料整理的台灣上市公司市值前 200 名清單。指定 `--tickers-file` 時，`--top-n` 會在該清單下載到的股票中，依過去 60 個交易日的平均成交金額逐日篩選流動性前 N 名；它是流動性篩選，不是市值排名。未提供 ticker 檔時，yfinance 模式使用程式內建的台灣50清單。
+`config/tickers_tw.txt` 是本專案依證交所公開資料整理的台灣上市公司市值前 200 名清單。指定 `--tickers-file` 時，`--top-n` 會在該清單下載到的股票中，依過去 60 個交易日的平均成交金額逐日篩選流動性前 N 名；它是流動性篩選，不是市值排名。未提供 ticker 檔時，yfinance 模式使用程式內建的台灣50清單。
 
 `--n-synth 50` 會建立 50 檔**合成股票**，不是抓取台灣50或任何真實股票。當你想快速測試較小股票池、觀察樣本數對因子檢定／篩選的影響，或離線驗證研究流程時使用；模擬結果不應當作真實市場績效。
 
-若沒有任何因子通過篩選，程式會改為**探索模式**並在報告中明確標示。樣本內 IC 顯著為負的因子會反向使用。
+若沒有任何因子通過篩選，程式會改為**探索模式**並在報告中明確標示。兩種模式都要求樣本內 Rank IC 與多空報酬方向一致；IC 為負的入選因子會反向使用。
 
-每次執行會產生 `REPORT.md`（完整研究報告）、11 張圖和所有中間結果 CSV。未指定 `--out` 時，依資料來源寫入各自的目錄：
+每次執行會在 `output/<資料集>/` 產生 `REPORT.md`、`summary.json`、`figures/`（圖）和 `tables/`（中間結果 CSV），可用 `--out` 指定其他位置。`output/` 不納入版控。
 
-| 目錄 | 內容 | 是否納入版控 |
-|---|---|---|
-| `output/synthetic/` | 模擬市場（預設） | ✅ |
-| `output/tw50/` | 台灣50 真實資料 | ✅ |
-| `output/tw200/` | 市值前 200 真實資料 | ✅ |
-| `output/` 下的其他目錄 | 自訂執行結果 | ❌ |
+`report/` 是唯一納入版控的正式報告，內容是台灣50執行結果中的 `REPORT.md`、`summary.json` 和 `figures/`。更新方式：重跑 `python run_research.py --source yfinance`，再把 `output/tw50/` 的這三項複製到 `report/`。
 
 ## 研究流程
 
 ![量化因子研究架構流程圖](docs/architecture/quant-factor-research-architecture.svg)
 
-此架構圖也提供 VS Code 互動版，以及可在瀏覽器點選節點的 [GitHub Pages 網頁](https://ywl2001.github.io/quant-factor-research/)。開啟節點可查看程式輸入、處理步驟、輸出數據與研究洞察。圖表資料來源為 `.github/extensions/quant-factor-research-architecture/diagram.json`。
+此架構圖也有可在瀏覽器點選節點的 [GitHub Pages 互動版](https://ywl2001.github.io/quant-factor-research/)。開啟節點可查看程式輸入、處理步驟、輸出數據與研究洞察。圖表資料來源為 `docs/diagram.json`。
 
-修改圖表資料後，重新產生 README 使用的靜態 SVG 及 Pages 網頁資料；`--check` 檢查生成檔是否過期，不會修改檔案：
+修改圖表資料後，重新產生 README 使用的靜態 SVG（網頁會直接讀取 `docs/diagram.json`）；`--check` 檢查 SVG 是否過期，不會修改檔案：
 
 ```bash
 python scripts/render_architecture_svg.py
@@ -74,7 +71,7 @@ Pages 由 `.github/workflows/deploy-pages.yml` 自動部署：合併到 `main` �
 ```
 經濟假說 → 因子計算 → 前處理（MAD去極值 / 產業中性 / z-score）
    → 單因子評估（Rank IC、ICIR、NW t、分位數單調性、IC衰減、換手）
-   → 102 個構想網格 + 多重檢定 → 樣本內篩選（t>2、單調性、去重複）
+   → 102 個構想網格 + 多重檢定 → 樣本內篩選（t>2、單調性、多空方向一致、去重複）
    → 滾動 ICIR 加權合成 → 回測（延遲1日、20bps）→ 風險 → 樣本外驗證 → 配置
 ```
 
@@ -96,7 +93,7 @@ flowchart LR
     BT["backtest.py<br/>延遲成交與交易成本"]
     RISK["risk.py<br/>績效、回撤、曝險"]
     REPORT["report.py<br/>Markdown 報告與圖表"]
-    OUTPUT["輸出目錄<br/>summary.json、CSV、PNG、REPORT.md"]
+    OUTPUT["輸出目錄<br/>REPORT.md、summary.json、figures、tables"]
 
     CLI --> DATA
     DATA --> FACTORS
@@ -139,59 +136,29 @@ flowchart LR
 - [CI workflow](.github/workflows/ci.yml)：push／PR 時執行 Ruff（檢查與格式）、架構圖同步檢查、pytest 和合成資料 smoke test，並保存研究報告及圖表 artifact。
 - [CodeQL workflow](.github/workflows/codeql.yml)：對 Python 程式碼執行 CodeQL 分析，包含 push／PR 與定期掃描。
 
-## 為什麼先用模擬資料？——驗證「研究流程本身」是對的
+## 研究結論：台灣50
 
-模擬市場中我**已知**植入了哪些效應（中期動能、短期反轉、低波動），也知道哪些沒有（例如成交量衝擊）。
-好的研究流程應該：找回植入的訊號、拒絕不存在的訊號、對反向對照組給出相反結論。
+樣本外區間為 2023-05-04～2026-11-27，組合為 ICIR 加權多空，已扣單邊 20 bps 成本。
 
-| 檢查 | 結果 |
-|---|---|
-| 植入的動能（16 個變體） | 14 個在 Holm 修正後顯著 ✅ |
-| 植入的短期反轉（1–10 日） | 顯著；長期（126 日）反而方向相反 ✅ |
-| **未植入**的量價家族（29 個變體） | 僅 1 個顯著（且是反轉的代理）✅ 接近隨機誤判率 |
-| 反向對照組 `anti_mom` | 顯著為**負** ✅ |
-| 隨機訊號（單元測試） | t 值不顯著 ✅ |
-| 「偷看未來」訊號（單元測試） | 延遲 1 日後優勢消失 ✅ |
+| 股票池 | 入選因子 | 樣本外年化報酬 | 樣本外 Sharpe | 最大回撤 | Deflated Sharpe | 原始顯著數 | Holm 後顯著數 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 台灣50（50 檔） | 嚴格：`mom_6_1` | 8.6% | 0.63 | -22.3% | 0.29 | 17 | 0 |
 
-確認流程可靠後，再換上真實資料，得到的結論才值得相信。
+只有 `mom_6_1` 通過樣本內篩選；102 個構想在 Holm 修正後沒有任何一個顯著。考慮試驗次數後的 Deflated Sharpe 只有 0.29，因此**不能視為已驗證的投資策略**。使用現行成分股也有存活者偏差。
 
-## 研究結論（台股真實資料）
+### 對照：市值前 200
 
-以下為 yfinance 歷史回測；兩組樣本外區間皆為 2023-05-04～2026-11-27。
+同一流程換成 200 檔股票（`config/tickers_tw.txt`，依 2026-11-26 市值排序），樣本外區間相同：
 
-| 股票池 | Holm 後顯著數 | 原始顯著數 | IC 方向一致率 | 篩選模式 | ICIR 組合樣本外 Sharpe | Deflated Sharpe |
-|---|---:|---:|---:|---|---:|---:|
-| 台灣50（50 檔） | 0 | 17 | 85% | 嚴格（`mom_6_1`） | 0.63 | 0.54 |
-| 市值前 200（200 檔） | 0 | 16 | 68% | 探索 | -2.06 | 0.00* |
+| 股票池 | 入選因子 | 樣本外年化報酬 | 樣本外 Sharpe | 最大回撤 | Deflated Sharpe | 原始顯著數 | Holm 後顯著數 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 市值前 200（200 檔） | 探索：`mom_6_1`、`mom_12_1`、`amihud_illiq` | 3.6% | 0.34 | -19.0% | 0.15 | 16 | 0 |
 
-台灣50 只有 `mom_6_1` 通過嚴格樣本內篩選；200 檔沒有核心因子通過，因此處於**探索模式**。兩組的構想網格在 Holm 修正後都沒有顯著結果，都不是已驗證的投資策略。兩組績效方向相反，反映結果對股票池選擇敏感；台灣50 使用現行成分股，200 檔則依 2026-11-26 市值名單回測，兩者都有存活者偏差，且 200 檔並非歷史逐日市值前 200 名。
+沒有因子通過嚴格篩選，結果屬於**探索模式**，不是策略有效的證據，且同樣有存活者偏差。這組結果對篩選規則非常敏感：加入「IC 與多空報酬方向一致」的條件前，入選的是另外三個因子，樣本外 Sharpe 為 -2.06。這項條件只使用樣本內資料判斷，但它是在看過舊的樣本外結果之後才加入的，所以改善後的數字不能當成獨立驗證。
 
-\* Deflated Sharpe 顯示至小數點後兩位；200 檔的未四捨五入值為 `5.89e-07`。
+### 模擬資料的用途
 
-## 主要結果（模擬資料，樣本外 2022-05 ～ 2024-09）
-
-| 策略 | 年化報酬 | Sharpe | 最大回撤 |
-|---|---|---|---|
-| ICIR 加權多空組合 | 9.9% | 2.00 | -2.4% |
-| 等權多空組合 | 8.4% | 1.86 | -3.9% |
-
-> ⚠️ 模擬市場的訊號是刻意植入的，數字只用來證明流程能正確運作，**不代表真實市場可獲得的報酬**。真實資料結果請見 `output/tw50/REPORT.md` 與 `output/tw200/REPORT.md`。
-
-## AI skill：用對話測試因子
-
-`.claude/skills/factor-research/` 把這個框架包成 AI skill。在 Claude Code 開啟本專案後，直接描述想法即可，例如「幫我測試 20 日量價背離因子」；也可以輸入 `/factor-research`。Skill 會寫出因子、檢查前視偏差、分開評估樣本內外，再說明結果與限制。
-
-不透過 AI 也能直接執行測試工具：
-
-```bash
-python .claude/skills/factor-research/scripts/test_factor.py .claude/skills/factor-research/examples/reversal_10d.py
-```
-
-要在其他地方使用，可打包成內含框架程式的 zip：
-
-```bash
-python scripts/package_skill.py            # 產生 dist/factor-research.zip
-```
+`--source synthetic`（預設）會產生已知植入動能、短期反轉和低波動效應的假市場，只用來確認流程找得回已知訊號、不會無中生有，也供 CI 自動檢查。它的績效沒有市場意義，因此不列在本文。
 
 ## 專案結構
 
@@ -209,20 +176,18 @@ quant-factor-research/
 │   ├── portfolio.py         # 訊號合成與資產配置
 │   ├── validation.py        # 多重檢定、Deflated Sharpe
 │   └── report.py            # 圖表與報告
-├── tests/test_core.py       # 前視偏差、隨機訊號、成本、中性化等測試
-├── .claude/skills/          # AI skill：factor-research
+├── report/                  # 正式報告（台灣50）：REPORT.md、summary.json、figures/
+├── config/tickers_tw.txt    # 台灣上市公司市值前 200 名清單
+├── tests/                   # 前視偏差、成本、篩選、樣本切分、skill 等測試
 ├── scripts/                 # 產生架構圖、打包 skill
 ├── docs/                    # GitHub Pages 互動架構圖
-├── tickers_tw.txt           # 台灣上市公司市值前 200 名清單
-└── output/                  # 報告、圖表、CSV
-    ├── synthetic/           # 模擬市場
-    ├── tw50/                # 台灣50
-    └── tw200/               # 市值前 200
+├── .claude/skills/          # AI skill：factor-research
+└── output/                  # 每次執行的結果（不納入版控）
 ```
 
 ## 研究限制
 
-倖存者偏差（現行成分股）、台股放空限制、成本模型簡化、尚未納入基本面因子、網格內構想高度相關。詳見 `output/tw50/REPORT.md` 第 8 節。
+倖存者偏差（現行成分股）、台股放空限制、成本模型簡化、尚未納入基本面因子、網格內構想高度相關。詳見 [report/REPORT.md](report/REPORT.md) 第 8 節。
 
 ## 參考文獻
 

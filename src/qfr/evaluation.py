@@ -113,6 +113,40 @@ def meets_threshold_with_float_tolerance(values: pd.Series, threshold: float) ->
     return values.ge(np.nextafter(threshold, -np.inf))
 
 
+def select_factors(
+    ev_is: pd.DataFrame, corr: pd.DataFrame, max_corr: float = 0.7, k_explore: int = 3
+) -> tuple[list[str], list[str], str]:
+    """
+    只用樣本內結果篩選因子，回傳 (入選, 需反向, 模式)。
+
+    前提（所有模式）：Rank IC 與多空報酬 LS_ann_ret 方向一致，否則排序有效卻賺不到錢。
+    strict      : 另需 |t|>2、方向調整後單調性≥0.8
+    exploratory : 沒有因子通過 strict 時，取 |ICIR| 最高的 k_explore 個
+    none        : 沒有任何因子方向一致
+    """
+    sign = np.sign(ev_is["IC_mean"])
+    consistent = sign * np.sign(ev_is["LS_ann_ret"]) > 0
+    ranked = ev_is[consistent].sort_values("ICIR", key=abs, ascending=False)
+
+    def dedupe(names, k_max=None):
+        kept = []
+        for name in names:
+            if all(abs(corr.loc[name, k]) < max_corr for k in kept):
+                kept.append(name)
+            if k_max and len(kept) >= k_max:
+                break
+        return kept
+
+    mono = ranked["monotonicity"] * sign.reindex(ranked.index)
+    strict = ranked[(ranked["t_NW"].abs() > 2) & meets_threshold_with_float_tolerance(mono, 0.8)]
+    selected, mode = dedupe(strict.index), "strict"
+    if not selected:
+        selected, mode = dedupe(ranked.index, k_explore), "exploratory"
+    if not selected:
+        mode = "none"
+    return selected, [k for k in selected if sign[k] < 0], mode
+
+
 def factor_turnover(factor: pd.DataFrame, n_q: int = 5, horizon: int = 5) -> float:
     """頂端分位成分的平均換手（每期有多少比例的股票被換掉）"""
     dates = factor.index[::horizon]

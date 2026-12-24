@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / ".claude" / "skills" / "factor-research"
-FRAMEWORK = ["run_research.py", "requirements.txt", "tickers_tw.txt", "src/qfr", "tests"]
+FRAMEWORK = ["run_research.py", "requirements.txt", "config", "src/qfr", "tests"]
 
 
 def files(path: Path):

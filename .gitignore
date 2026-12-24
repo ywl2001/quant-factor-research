@@ -1,10 +1,7 @@
 data/
 dist/
 .venv/
-output/*
-!output/synthetic/
-!output/tw50/
-!output/tw200/
+output/
 __pycache__/
 *.pyc
 .pytest_cache/

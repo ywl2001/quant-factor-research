@@ -5,11 +5,13 @@ python run_research.py                       # 模擬市場（驗證流程）
 python run_research.py --source yfinance     # 台灣50 真實資料（需網路）
 
 輸出：output/<資料集>/ 底下的圖表、CSV 與 REPORT.md（可用 --out 指定）
+正式報告在 report/，由台灣50的結果複製而來
 """
 
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import os
 import sys
@@ -42,7 +44,13 @@ def default_out(args) -> str:
 def main(args):
     t0 = time.time()
     out = args.out or default_out(args)
-    os.makedirs(out, exist_ok=True)
+    tables = f"{out}/tables"
+    for sub in ("tables", "figures"):
+        os.makedirs(f"{out}/{sub}", exist_ok=True)
+    # 配置結果只在多因子時產生，先清掉上次執行留下的檔案
+    for stale in [*glob.glob(f"{tables}/alloc*.csv"), f"{out}/figures/fig_alloc.png"]:
+        if os.path.exists(stale):
+            os.remove(stale)
     log = {}
 
     # ------------------------------------------------ 1. 資料
@@ -67,8 +75,9 @@ def main(args):
         log["data"]["tickers_count"] = len(tickers)
     print("[1] data", log["data"])
 
-    is_idx, oos_idx, cut = val.split_is_oos(p.close.index, oos_frac=0.3)
-    log["split"] = {"is_end": str(is_idx[-1].date()), "oos_start": str(cut.date())}
+    is_idx, _, cut = val.split_is_oos(p.close.index, oos_frac=0.3)
+    is_end = is_idx[-1]  # 樣本內只到切分日前一天
+    log["split"] = {"is_end": str(is_end.date()), "oos_start": str(cut.date())}
 
     # ------------------------------------------------ 2. 構想網格（100+ ideas）
     rows = []
@@ -97,7 +106,7 @@ def main(args):
     mt = val.multiple_testing(grid["p_IS"])
     grid = grid.join(mt.drop(columns="p_raw"))
     grid["pass_t3"] = grid["t_NW_IS"].abs() > 3
-    grid.to_csv(f"{out}/idea_grid.csv", encoding="utf-8-sig")
+    grid.to_csv(f"{tables}/idea_grid.csv", encoding="utf-8-sig")
     log["grid"] = {
         "n_ideas": len(grid),
         "sig_raw_5pct": int(grid["sig_raw"].sum()),
@@ -115,42 +124,26 @@ def main(args):
     raw = factors.compute_all(p)
     proc = {k: preprocess.standard_pipeline(v, mask, sector=p.sector) for k, v in raw.items()}
     ev_is = pd.DataFrame(
-        [ev.evaluate_factor(k, f.loc[:cut], p.close.loc[:cut], HORIZON) for k, f in proc.items()]
+        [
+            ev.evaluate_factor(k, f.loc[:is_end], p.close.loc[:is_end], HORIZON)
+            for k, f in proc.items()
+        ]
     ).set_index("factor")
     ev_oos = pd.DataFrame(
         [ev.evaluate_factor(k, f.loc[cut:], p.close.loc[cut:], HORIZON) for k, f in proc.items()]
     ).set_index("factor")
-    ev_is.to_csv(f"{out}/factor_eval_IS.csv", encoding="utf-8-sig")
-    ev_oos.to_csv(f"{out}/factor_eval_OOS.csv", encoding="utf-8-sig")
-    decay = pd.DataFrame({k: ev.ic_decay(f.loc[:cut], p.close.loc[:cut]) for k, f in proc.items()})
-    decay.to_csv(f"{out}/ic_decay.csv", encoding="utf-8-sig")
-    corr = risk.factor_correlation({k: f.loc[:cut] for k, f in proc.items()})
-    corr.to_csv(f"{out}/factor_corr.csv", encoding="utf-8-sig")
+    ev_is.to_csv(f"{tables}/factor_eval_IS.csv", encoding="utf-8-sig")
+    ev_oos.to_csv(f"{tables}/factor_eval_OOS.csv", encoding="utf-8-sig")
+    decay = pd.DataFrame(
+        {k: ev.ic_decay(f.loc[:is_end], p.close.loc[:is_end]) for k, f in proc.items()}
+    )
+    decay.to_csv(f"{tables}/ic_decay.csv", encoding="utf-8-sig")
+    corr = risk.factor_correlation({k: f.loc[:is_end] for k, f in proc.items()})
+    corr.to_csv(f"{tables}/factor_corr.csv", encoding="utf-8-sig")
     print("[3] factor eval done")
 
     # ------------------------------------------------ 4. 因子篩選（只看樣本內！）
-    # 方向依樣本內 IC 決定；若沒有因子通過嚴格規則，改用探索模式。
-    sign = np.sign(ev_is["IC_mean"]).replace(0, 1)
-    adj_mono = ev_is["monotonicity"] * sign
-    ranked = ev_is.assign(abs_icir=ev_is["ICIR"].abs()).sort_values("abs_icir", ascending=False)
-
-    def dedupe(names, k_max=None):
-        out_ = []
-        for k in names:
-            if all(abs(corr.loc[k, s]) < 0.7 for s in out_):
-                out_.append(k)
-            if k_max and len(out_) >= k_max:
-                break
-        return out_
-
-    mono_ok = ev.meets_threshold_with_float_tolerance(adj_mono.reindex(ranked.index), 0.8)
-    strict = ranked[(ranked["t_NW"].abs() > 2) & mono_ok].index
-    selected = dedupe(strict)
-    log["selection_mode"] = "strict"
-    if not selected:
-        selected = dedupe(ranked.index, k_max=3)
-        log["selection_mode"] = "exploratory"
-    flipped = [k for k in selected if sign[k] < 0]
+    selected, flipped, log["selection_mode"] = ev.select_factors(ev_is, corr)
     for k in flipped:
         proc[k] = -proc[k]
     log["selected"] = selected
@@ -165,7 +158,7 @@ def main(args):
         combo_eq = pd.DataFrame(0.0, index=p.close.index, columns=p.close.columns)
     combo_ic, ic_w = pf.combine_ic_weighted(sel, p.close, HORIZON, window=252)
     combo_ic = preprocess.zscore(combo_ic)
-    ic_w.to_csv(f"{out}/combo_weights.csv", encoding="utf-8-sig")
+    ic_w.to_csv(f"{tables}/combo_weights.csv", encoding="utf-8-sig")
 
     mkt = p.returns.where(mask).mean(axis=1).fillna(0)
     strategies = {}
@@ -181,22 +174,20 @@ def main(args):
     perf = {}
     for k, r in strategies.items():
         rr = r.returns.loc[start:]
-        perf[(k, "IS")] = risk.perf_stats(rr.loc[:cut], mkt.loc[:cut])
+        perf[(k, "IS")] = risk.perf_stats(rr.loc[:is_end], mkt.loc[:is_end])
         perf[(k, "OOS")] = risk.perf_stats(rr.loc[cut:], mkt.loc[cut:])
         perf[(k, "IS")]["avg_turnover"] = r.turnover[r.turnover > 0].mean()
         perf[(k, "OOS")]["avg_turnover"] = r.turnover[r.turnover > 0].mean()
     perf_df = pd.DataFrame(perf).T
     perf_df.index.names = ["strategy", "sample"]
-    perf_df.to_csv(f"{out}/strategy_perf.csv", encoding="utf-8-sig")
-    perf_mkt = {"IS": risk.perf_stats(mkt.loc[start:cut]), "OOS": risk.perf_stats(mkt.loc[cut:])}
-    pd.DataFrame(perf_mkt).T.to_csv(f"{out}/benchmark_perf.csv", encoding="utf-8-sig")
+    perf_df.to_csv(f"{tables}/strategy_perf.csv", encoding="utf-8-sig")
+    perf_mkt = {"IS": risk.perf_stats(mkt.loc[start:is_end]), "OOS": risk.perf_stats(mkt.loc[cut:])}
+    pd.DataFrame(perf_mkt).T.to_csv(f"{tables}/benchmark_perf.csv", encoding="utf-8-sig")
 
     main_k = "combo_ICIR"
     main = strategies[main_k]
-    cs = bt.cost_sensitivity(
-        combo_ic.loc[cut:], p.close.loc[cut:], rebalance=HORIZON, mode="long_short"
-    )
-    cs.to_csv(f"{out}/cost_sensitivity.csv", encoding="utf-8-sig")
+    cs = bt.cost_sensitivity(combo_ic, p.close, start=cut, rebalance=HORIZON, mode="long_short")
+    cs.to_csv(f"{tables}/cost_sensitivity.csv", encoding="utf-8-sig")
     rb = pd.DataFrame(
         {
             f"rebal_{h}d": risk.perf_stats(
@@ -205,7 +196,7 @@ def main(args):
             for h in [1, 5, 10, 21]
         }
     ).T
-    rb.to_csv(f"{out}/rebalance_sensitivity.csv", encoding="utf-8-sig")
+    rb.to_csv(f"{tables}/rebalance_sensitivity.csv", encoding="utf-8-sig")
     print("[5] backtests done")
 
     # ------------------------------------------------ 6. 風險
@@ -215,10 +206,10 @@ def main(args):
     beta_exp["beta_60d"] = (
         r_.rolling(60, min_periods=40).cov(m_).div(m_.rolling(60, min_periods=40).var(), axis=0)
     )
-    beta_exp["size_log_dv"] = np.log(p.dollar_volume.rolling(60, min_periods=30).mean())
+    beta_exp["size_log_dv"] = risk.size_exposure(p.dollar_volume)
     beta_exp["vol_60d"] = r_.rolling(60, min_periods=40).std()
     expo = risk.exposure_report(main.weights.loc[start:], beta_exp)
-    expo.to_csv(f"{out}/exposures.csv", encoding="utf-8-sig")
+    expo.to_csv(f"{tables}/exposures.csv", encoding="utf-8-sig")
     yearly = pd.DataFrame(
         {
             k: risk.yearly_returns(strategies[k].returns.loc[start:])
@@ -226,35 +217,38 @@ def main(args):
         }
     )
     yearly["market_EW"] = risk.yearly_returns(mkt.loc[start:])
-    yearly.to_csv(f"{out}/yearly_returns.csv", encoding="utf-8-sig")
+    yearly.to_csv(f"{tables}/yearly_returns.csv", encoding="utf-8-sig")
     strat_corr = risk.return_correlation({k: strategies[k].returns.loc[start:] for k in selected})
-    strat_corr.to_csv(f"{out}/strategy_corr.csv", encoding="utf-8-sig")
+    strat_corr.to_csv(f"{tables}/strategy_corr.csv", encoding="utf-8-sig")
 
-    # Deflated Sharpe：考慮網格中所有構想
-    rr = main.returns.loc[cut:]
-    sr_trials = grid["ICIR_IS"].abs() / np.sqrt(
-        252
-    )  # 近似：以各構想年化 ICIR 換算日 SR，代表試驗間的 SR 分散度
-    dsr = val.deflated_sharpe(
-        rr.mean() / rr.std(),
-        n_trials=len(grid),
-        n_obs=len(rr),
-        sr_trials_std=float(sr_trials.std()),
-        skew=float(rr.skew()),
-        kurt=float(rr.kurt() + 3),
-    )
-    log["deflated_sharpe_prob"] = dsr
+    # Deflated Sharpe：考慮網格中所有構想；沒有入選因子時不計算
+    log["deflated_sharpe_prob"] = None
+    if selected:
+        rr = main.returns.loc[cut:]
+        log["deflated_sharpe_prob"] = val.deflated_sharpe(
+            rr.mean() / rr.std(),
+            n_trials=len(grid),
+            n_obs=len(rr),
+            sr_trials_std=val.trial_sharpe_std(grid["ICIR_IS"]),
+            skew=float(rr.skew()),
+            kurt=float(rr.kurt() + 3),
+        )
+        log["combo_ICIR_OOS"] = {
+            k: float(perf[(main_k, "OOS")][k])
+            for k in ["ann_return", "sharpe", "max_drawdown", "beta_to_mkt"]
+        }
 
     # ------------------------------------------------ 7. 配置層：多策略組合
     sr = pd.DataFrame({k: strategies[k].returns for k in selected}).loc[start:]
     alloc = {}
-    if not sr.empty:
+    if len(selected) > 1:  # 單一策略沒有配置問題
         for m in ["equal", "inv_vol", "min_var"]:
             port, w = pf.allocate(sr, m)
             alloc[m] = port
-            w.to_csv(f"{out}/alloc_weights_{m}.csv", encoding="utf-8-sig")
+            w.to_csv(f"{tables}/alloc_weights_{m}.csv", encoding="utf-8-sig")
     alloc_perf = pd.DataFrame({m: risk.perf_stats(r.loc[cut:]) for m, r in alloc.items()}).T
-    alloc_perf.to_csv(f"{out}/allocation_perf_OOS.csv", encoding="utf-8-sig")
+    if alloc:
+        alloc_perf.to_csv(f"{tables}/allocation_perf_OOS.csv", encoding="utf-8-sig")
     print("[7] allocation done")
 
     # ------------------------------------------------ 8. 圖表 + 報告

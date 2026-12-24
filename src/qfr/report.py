@@ -42,10 +42,10 @@ plt.rcParams.update(
 
 def _save(fig, out, name):
     fig.tight_layout()
-    path = f"{out}/fig_{name}.png"
-    fig.savefig(path, bbox_inches="tight", facecolor="white")
+    path = f"figures/fig_{name}.png"
+    fig.savefig(f"{out}/{path}", bbox_inches="tight", facecolor="white")
     plt.close(fig)
-    return f"fig_{name}.png"
+    return path
 
 
 def make_figures(
@@ -224,7 +224,9 @@ def make_figures(
     ax.set_title("Cost sensitivity (out-of-sample)")
     figs["cost"] = _save(fig, out, "cost")
 
-    # 11. 配置方法比較
+    # 11. 配置方法比較（至少兩個策略才有意義）
+    if not alloc:
+        return figs
     fig, ax = plt.subplots(figsize=(9, 3.6))
     names = {
         "equal": "Equal weight",
@@ -311,25 +313,46 @@ def write_markdown(
     names = ", ".join(
         f"`{s}`" + ("（反向）" if s in log.get("flipped", []) else "") for s in log["selected"]
     )
-    if log.get("selection_mode") == "exploratory":
+    if not log["selected"]:
         sel_line = (
-            f"**沒有任何核心因子通過樣本內篩選規則**（|t|>2、單調性≥0.8）。以下改為**探索模式**："
-            f"取樣本內 |ICIR| 最高且彼此不高度相關的 {len(log['selected'])} 個因子：{names}。"
+            "**沒有任何核心因子入選**：樣本內 Rank IC 與多空報酬方向都不一致。"
+            "因此沒有合成訊號，第 5、6 節的策略報酬皆為 0，不具意義。"
+        )
+    elif log.get("selection_mode") == "exploratory":
+        sel_line = (
+            f"**沒有任何核心因子通過樣本內篩選規則**（|t|>2、單調性≥0.8、IC 與多空報酬方向一致）。以下改為**探索模式**："
+            f"從方向一致的因子中，取樣本內 |ICIR| 最高且彼此不高度相關的 {len(log['selected'])} 個因子：{names}。"
             f"這些因子未通過顯著性檢定，回測結果只用來觀察，不能當作有效策略的證據。"
         )
     else:
         sel_line = (
-            f"依樣本內規則（|t|>2、方向調整後單調性≥0.8、去除相關>0.7 的重複訊號）選出 "
+            f"依樣本內規則（|t|>2、方向調整後單調性≥0.8、IC 與多空報酬方向一致、去除相關>0.7 的重複訊號）選出 "
             f"**{len(log['selected'])}** 個因子：{names}。IC 顯著為負的因子反向使用。"
         )
 
-    if alloc_perf.empty:
-        alloc_table = "**未執行組合配置：沒有因子通過樣本內篩選。**"
+    if not log["selected"]:
+        alloc_section = "**未執行組合配置：沒有因子入選。**"
+    elif len(log["selected"]) == 1:
+        alloc_section = (
+            f"本次只選出 1 個因子（{names}），等權、反波動與最小變異數配置都會是 100% 持有同一個策略，"
+            "沒有可比較的配置結果，因此略過本節。績效請見第 5 節。"
+        )
     else:
-        alloc_table = _fmt(
+        alloc_section = _fmt(
             alloc_perf[["ann_return", "ann_vol", "sharpe", "max_drawdown"]],
             pct_cols=["ann_return", "ann_vol", "max_drawdown"],
         )
+        alloc_section += f"\n\n![alloc]({figs['alloc']})"
+
+    if log["selected"]:
+        oos = perf.loc[("combo_ICIR", "OOS")]
+        perf_lines = (
+            f"- ICIR 加權多空組合 **樣本外** 年化報酬 {oos['ann_return']:.1%}、Sharpe {oos['sharpe']:.2f}、"
+            f"最大回撤 {oos['max_drawdown']:.1%}（已扣成本）；對市場 beta {oos['beta_to_mkt']:.2f}。\n"
+            f"- 考慮了 {g['n_ideas']} 次試驗後的 Deflated Sharpe 機率：**{log['deflated_sharpe_prob']:.2f}**。"
+        )
+    else:
+        perf_lines = "- 沒有可回測的組合，因此不計算樣本外績效與 Deflated Sharpe。"
 
     md = f"""# 橫斷面股票因子研究報告
 ### Cross-Sectional Equity Factor Research — 獨立研究專案
@@ -352,8 +375,7 @@ def write_markdown(
 - 系統化測試 **{g["n_ideas"]} 個因子構想**（{grid["family"].nunique()} 個家族 × 參數網格）。原始 p<5% 有 **{g["sig_raw_5pct"]}** 個，經 Holm 多重檢定修正後剩 **{g["sig_holm"]}** 個，達 Harvey-Liu-Zhu 建議 t>3 門檻者 **{g["pass_t3"]}** 個。
 - 樣本內與樣本外 IC 的方向一致率 **{g["sign_consistency_IS_OOS"]:.0%}**，兩者相關係數 **{g["corr_IC_IS_OOS"]:.2f}**。
 - {sel_line}
-- ICIR 加權多空組合 **樣本外** 年化報酬 {perf.loc[("combo_ICIR", "OOS"), "ann_return"]:.1%}、Sharpe {perf.loc[("combo_ICIR", "OOS"), "sharpe"]:.2f}、最大回撤 {perf.loc[("combo_ICIR", "OOS"), "max_drawdown"]:.1%}（已扣成本）；對市場 beta {perf.loc[("combo_ICIR", "OOS"), "beta_to_mkt"]:.2f}。
-- 考慮了 {g["n_ideas"]} 次試驗後的 Deflated Sharpe 機率：**{log["deflated_sharpe_prob"]:.2f}**。
+{perf_lines}
 
 ![equity]({figs["equity"]})
 ![drawdown]({figs["drawdown"]})
@@ -437,9 +459,7 @@ def write_markdown(
 
 ## 7. 組合配置 Portfolio allocation（樣本外）
 
-{alloc_table}
-
-![alloc]({figs["alloc"]})
+{alloc_section}
 
 ---
 

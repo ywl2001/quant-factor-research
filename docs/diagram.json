@@ -91,9 +91,9 @@
       "y": 52,
       "lesson": {
         "input": "前 70% 樣本內評估 ev_is、因子相關 corr，以及日期切點 cut。",
-        "process": "split_is_oos() 留後 30% 作樣本外；只依樣本內 |t|>2、單調性至少 0.8 和相關低於 0.7 篩選。",
-        "output": "入選因子 selected、需反向的 flipped 名單，以及 strict 或 exploratory 模式。",
-        "meaning": "樣本內像練習題；樣本外像沒看過的考卷。exploratory 表示沒有因子通過嚴格條件。",
+        "process": "split_is_oos() 留後 30% 作樣本外；只依樣本內 |t|>2、單調性至少 0.8、IC 與多空報酬方向一致、相關低於 0.7 篩選。",
+        "output": "入選因子 selected、需反向的 flipped 名單，以及 strict、exploratory 或 none 模式。",
+        "meaning": "樣本內像練習題；樣本外像沒看過的考卷。exploratory 表示沒有因子通過嚴格條件；none 表示連方向一致的因子都沒有。",
         "next": "selected 和 flipped 交給 portfolio.py 合成；樣本外成績留給 evaluation 和 report.py 檢查，不能用來偷選因子。",
         "insight": "用未看過的資料考一次，較能發現是否只記住舊資料；通過門檻也不等於未來一定成功。"
       }
@@ -172,7 +172,7 @@
       "lesson": {
         "input": "因子評估、構想網格、策略報酬、風險、成本測試和配置結果。",
         "process": "make_figures() 用 Matplotlib 畫圖；write_markdown() 整理表格與說明；run_research.py 寫 summary.json。",
-        "output": "輸出目錄的 REPORT.md、summary.json、研究 CSV 和 11 張 PNG 圖。",
+        "output": "輸出目錄的 REPORT.md、summary.json、研究 CSV 和圖表（figures/、tables/）。",
         "meaning": "報告把原始分數轉成可比較的證據；樣本外是保留檢查，探索模式代表還沒找到通過嚴格篩選的因子。",
         "next": "人讀報告和圖表，檢查樣本內外、成本、回撤和限制，再決定要不要做更多研究。",
         "insight": "把多種檢查放一起看，比盯著單一高報酬數字更能避免誤會；這是研究結果，不是投資保證。"

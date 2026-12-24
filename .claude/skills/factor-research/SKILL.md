@@ -20,7 +20,7 @@ description: 測試與回測橫斷面股票因子（台股或自訂清單）。�
 |---|---|
 | 測試一個構想 | 流程 A |
 | 跑完整研究（10 個核心因子＋102 個構想） | 流程 B |
-| 解讀既有結果 | 讀該目錄的 `summary.json` 與 `REPORT.md`，套用「解讀規則」 |
+| 解讀既有結果 | 正式報告在專案的 `report/`（台灣50，打包版沒有）；自己跑的在 `output/<資料集>/`。讀 `summary.json` 與 `REPORT.md`，套用「解讀規則」 |
 
 ## 流程 A：測試單一因子
 
@@ -43,7 +43,7 @@ description: 測試與回測橫斷面股票因子（台股或自訂清單）。�
    python SKILL_DIR/scripts/test_factor.py output/factor_tests/<名稱>.py --source yfinance --trials N
    ```
 
-   加 `--tickers-file <清單>` 可換股票池；框架根目錄的 `tickers_tw.txt` 是台股市值前 200。至少需要 25 檔有效股票。
+   加 `--tickers-file <清單>` 可換股票池；框架根目錄的 `config/tickers_tw.txt` 是台股市值前 200。至少需要 25 檔有效股票。
 5. **`--trials` 要誠實**：填同一構想至今在真實資料上試過的版本總數，包含失敗的與這次。每改一次參數就加一。
 6. `verdict` 為 `invalid_lookahead` 時，修正因子再重跑，不要引用任何績效。
 
@@ -56,10 +56,10 @@ description: 測試與回測橫斷面股票因子（台股或自訂清單）。�
 ```bash
 python run_research.py                                                    # 模擬市場 → output/synthetic
 python run_research.py --source yfinance                                  # 台灣50 → output/tw50
-python run_research.py --source yfinance --tickers-file tickers_tw.txt --out output/tw200
+python run_research.py --source yfinance --tickers-file config/tickers_tw.txt --out output/tw200
 ```
 
-這些目錄可能已有先前結果，重跑會覆蓋；只是試跑就用 `--out` 指定新目錄。要把新因子納入完整研究，在 `src/qfr/factors.py` 用 `@register` 登記，並執行 `python -m pytest -q`。
+每次執行產生 `REPORT.md`、`summary.json`、`figures/`、`tables/`，重跑會覆蓋同一目錄。`report/` 是正式報告，使用者要求更新時才把 `output/tw50/` 的 `REPORT.md`、`summary.json`、`figures/` 複製過去。要把新因子納入完整研究，在 `src/qfr/factors.py` 用 `@register` 登記，並執行 `python -m pytest -q`。
 
 ## 解讀規則
 
@@ -68,7 +68,7 @@ python run_research.py --source yfinance --tickers-file tickers_tw.txt --out out
 - `flipped: true` 代表樣本內方向與假說相反，原本的假說沒有得到支持。
 - 樣本外 Sharpe 很高但樣本內不顯著，較可能是運氣或市場環境，不要當成發現。
 - 相關性 ≥ 0.7 表示大致是既有因子換個包裝。
-- `run_research.py` 的 `selection_mode: exploratory` 代表沒有因子通過篩選，績效只供觀察。
+- `run_research.py` 的 `selection_mode: exploratory` 代表沒有因子通過嚴格篩選，績效只供觀察；`none` 代表沒有因子的 IC 與多空報酬方向一致，沒有可用的績效。
 
 ## 回報格式
 

@@ -1,4 +1,4 @@
-"""Render the repository's architecture diagram JSON for docs and GitHub Pages."""
+"""Render docs/diagram.json (also used by the GitHub Pages site) as a static SVG."""
 
 from __future__ import annotations
 
@@ -9,10 +9,7 @@ import textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DIAGRAM_PATH = (
-    ROOT / ".github" / "extensions" / "quant-factor-research-architecture" / "diagram.json"
-)
-DATA_PATH = ROOT / "docs" / "diagram.json"
+DIAGRAM_PATH = ROOT / "docs" / "diagram.json"
 SVG_PATH = ROOT / "docs" / "architecture" / "quant-factor-research-architecture.svg"
 WIDTH = 1000
 HEIGHT = 960
@@ -100,23 +97,18 @@ def render_svg(diagram: dict) -> str:
     return "\n".join(parts) + "\n"
 
 
-def render_json(diagram: dict) -> str:
-    return json.dumps(diagram, ensure_ascii=False, indent=2) + "\n"
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--check",
         action="store_true",
-        help="check whether generated docs files match diagram.json without writing files",
+        help="check whether the generated SVG matches docs/diagram.json without writing files",
     )
     args = parser.parse_args()
 
     diagram = json.loads(DIAGRAM_PATH.read_text(encoding="utf-8"))
     expected_files = {
         SVG_PATH: render_svg(diagram),
-        DATA_PATH: render_json(diagram),
     }
 
     if args.check:
@@ -129,7 +121,7 @@ def main() -> int:
                     f"{path.relative_to(ROOT)} is out of date; run python scripts/render_architecture_svg.py"
                 )
                 return 1
-        print("GitHub Pages diagram data and architecture SVG match diagram.json.")
+        print("Architecture SVG matches docs/diagram.json.")
         return 0
 
     for path, content in expected_files.items():

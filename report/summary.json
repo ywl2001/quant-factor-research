@@ -25,6 +25,12 @@
     "mom_6_1"
   ],
   "flipped": [],
-  "deflated_sharpe_prob": 0.5431661928740156,
-  "runtime_sec": 12.4
+  "deflated_sharpe_prob": 0.2875747176661715,
+  "combo_ICIR_OOS": {
+    "ann_return": 0.0856314800089768,
+    "sharpe": 0.6268849166207702,
+    "max_drawdown": -0.22262419594044325,
+    "beta_to_mkt": 0.2887540630376571
+  },
+  "runtime_sec": 14.7
 }

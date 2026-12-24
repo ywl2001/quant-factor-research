@@ -106,9 +106,15 @@ def run_backtest(
     )
 
 
-def cost_sensitivity(signal, close, costs=(0, 10, 20, 30, 50), **kw) -> pd.DataFrame:
-    """成本敏感度：策略在多高的成本下還能存活？"""
+def cost_sensitivity(signal, close, costs=(0, 10, 20, 30, 50), start=None, **kw) -> pd.DataFrame:
+    """
+    成本敏感度：策略在多高的成本下還能存活？
+    以完整期間回測，再取 start 之後計算績效，換倉日與持倉才會和主策略一致。
+    """
     from .risk import perf_stats
 
-    rows = {c: perf_stats(run_backtest(signal, close, cost_bps=c, **kw).returns) for c in costs}
+    rows = {
+        c: perf_stats(run_backtest(signal, close, cost_bps=c, **kw).returns.loc[start:])
+        for c in costs
+    }
     return pd.DataFrame(rows).T.rename_axis("cost_bps")

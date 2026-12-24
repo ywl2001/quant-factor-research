@@ -43,6 +43,14 @@ def multiple_testing(pvals: pd.Series, alpha: float = 0.05) -> pd.DataFrame:
     return out
 
 
+def trial_sharpe_std(icir_annual: pd.Series) -> float:
+    """
+    各構想日 Sharpe 的分散程度（以年化 ICIR / √252 近似）。
+    保留正負號：先取絕對值會把兩側疊在一起，低估分散程度、高估 Deflated Sharpe。
+    """
+    return float((icir_annual / np.sqrt(252)).std())
+
+
 def deflated_sharpe(
     sr_obs: float,
     n_trials: int,
